@@ -7,10 +7,12 @@ installTips();
 
 (async () => {
   const mode = await App.mode().catch(() => 'sidebar');
-  document.body.classList.add(mode === 'settings' ? 'mode-settings' : 'mode-sidebar');
+  document.body.classList.add(`mode-${mode}`);
 
   if (mode === 'settings') {
     await import('./settings-window.js');
+  } else if (mode === 'notes') {
+    await import('./release-notes.js');
   } else {
     await import('./sidebar-app.js');
   }

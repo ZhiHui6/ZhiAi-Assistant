@@ -153,6 +153,46 @@ func (s *Todos) Reorder(ids []string) error { return s.mgr.Reorder(ids) }
 
 func (s *Todos) Stats() todos.Stats { return s.mgr.Stats() }
 
+func (s *Todos) BatchDone(ids []string, done bool) (int, error) {
+	count := 0
+	for _, todoID := range ids {
+		if _, err := s.mgr.Toggle(todoID, done); err != nil {
+			continue
+		}
+		count++
+	}
+	return count, nil
+}
+
+func (s *Todos) BatchDelete(ids []string) (int, error) {
+	count := 0
+	for _, todoID := range ids {
+		if err := s.mgr.Delete(todoID); err != nil {
+			continue
+		}
+		count++
+	}
+	return count, nil
+}
+
+func (s *Todos) BatchDue(ids []string, date string) (int, error) {
+	count := 0
+	for _, todoID := range ids {
+		p := todos.Patch{ClearDue: true}
+		if strings.TrimSpace(date) != "" {
+			value := strings.TrimSpace(date)
+			p = todos.Patch{DueDate: &value}
+		}
+		if _, err := s.mgr.Update(todoID, p); err != nil {
+			continue
+		}
+		count++
+	}
+	return count, nil
+}
+
+func (s *Todos) DueReminders() []model.Todo { return s.mgr.DueReminders(time.Now()) }
+
 type Calendar struct {
 	mgr *todos.Manager
 }

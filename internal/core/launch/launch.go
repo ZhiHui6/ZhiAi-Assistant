@@ -319,6 +319,55 @@ func (m *Launcher) Move(itemID, categoryID string) error {
 	return nil
 }
 
+func (m *Launcher) Reorder(itemID string, toIndex int) error {
+	found := false
+	m.doc.Update(func(d *model.LaunchData) {
+		pos := -1
+		for i := range d.Items {
+			if d.Items[i].ID == itemID {
+				pos = i
+				break
+			}
+		}
+		if pos < 0 {
+			return
+		}
+		categoryID := d.Items[pos].CategoryID
+		siblings := make([]int, 0, len(d.Items))
+		for i := range d.Items {
+			if d.Items[i].CategoryID == categoryID {
+				siblings = append(siblings, i)
+			}
+		}
+		sort.SliceStable(siblings, func(a, b int) bool {
+			return d.Items[siblings[a]].Order < d.Items[siblings[b]].Order
+		})
+		seq := make([]int, 0, len(siblings))
+		for _, i := range siblings {
+			if i != pos {
+				seq = append(seq, i)
+			}
+		}
+		if toIndex < 0 {
+			toIndex = 0
+		}
+		if toIndex > len(seq) {
+			toIndex = len(seq)
+		}
+		seq = append(seq, 0)
+		copy(seq[toIndex+1:], seq[toIndex:])
+		seq[toIndex] = pos
+		for i, idx := range seq {
+			d.Items[idx].Order = i
+		}
+		found = true
+	})
+	if !found {
+		return errors.New(i18n.T("程序不存在"))
+	}
+	return nil
+}
+
 func (m *Launcher) AddCategory(name string) (model.LaunchCategory, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {

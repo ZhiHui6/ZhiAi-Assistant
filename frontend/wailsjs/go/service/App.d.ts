@@ -10,6 +10,8 @@ export function Apply(arg1:model.Settings):Promise<model.Settings>;
 
 export function BackupContents(arg1:string):Promise<service.BackupContentsResult>;
 
+export function Battery():Promise<service.Battery>;
+
 export function BeforeCloseSettings(arg1:context.Context):Promise<boolean>;
 
 export function Calendar():Promise<service.Calendar>;
@@ -19,6 +21,8 @@ export function CenterSettingsWindow():Promise<void>;
 export function CheckUpdate():Promise<service.UpdateInfo>;
 
 export function ClipboardText():Promise<string>;
+
+export function CloseNotesWindow():Promise<void>;
 
 export function CloseSettings():Promise<void>;
 
@@ -68,6 +72,8 @@ export function OpenDataDir():Promise<void>;
 
 export function OpenExternal(arg1:string):Promise<void>;
 
+export function OpenNotesWindow():Promise<void>;
+
 export function OpenSettingsWindow():Promise<void>;
 
 export function PickBackupFile():Promise<string>;
@@ -109,6 +115,8 @@ export function SetTimerSound(arg1:string,arg2:string):Promise<model.Settings>;
 export function SetUsageAutoAll(arg1:boolean):Promise<void>;
 
 export function Shelf():Promise<service.Shelf>;
+
+export function ShowNotesWindow():Promise<void>;
 
 export function ShowSettingsPage(arg1:string):Promise<void>;
 

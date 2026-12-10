@@ -9,6 +9,9 @@ import (
 	"io/fs"
 	"log"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"time"
 
 	"zhi-ai-assistant/internal/buildinfo"
 	"zhi-ai-assistant/internal/i18n"
@@ -28,14 +31,55 @@ func frontendFS() fs.FS {
 }
 
 func main() {
-	cleanupUpdateArtifacts()
 	for _, arg := range os.Args[1:] {
-		if arg == "--settings" {
+		switch arg {
+		case "--settings":
+			cleanupUpdateArtifacts()
 			runSettingsWindow()
+			return
+		case "--release-notes":
+			cleanupUpdateArtifacts()
+			runNotesWindow()
+			return
+		case "--update-install":
+			runUpdateInstall()
 			return
 		}
 	}
+	cleanupUpdateArtifacts()
 	runSidebar()
+}
+
+func runUpdateInstall() {
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	exe, err = filepath.Abs(exe)
+	if err != nil {
+		return
+	}
+	tmp := exe + ".new"
+	if _, err := os.Stat(tmp); err != nil {
+		return
+	}
+	deadline := time.Now().Add(15 * time.Second)
+	for platform.SidebarRunning() {
+		if time.Now().After(deadline) {
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	old := exe + ".old"
+	_ = os.Remove(old)
+	if err := os.Rename(exe, old); err != nil {
+		return
+	}
+	if err := os.Rename(tmp, exe); err != nil {
+		_ = os.Rename(old, exe)
+		return
+	}
+	_ = exec.Command(exe).Start()
 }
 
 func cleanupUpdateArtifacts() {
@@ -89,6 +133,7 @@ func runSidebar() {
 			app.Icons(),
 			app.Thumbs(),
 			app.Usage(),
+			app.Battery(),
 			app.WindowService(),
 		},
 		SingleInstanceLock: &options.SingleInstanceLock{
@@ -144,6 +189,44 @@ func runSettingsWindow() {
 		Bind:          []interface{}{app},
 		Windows: &windows.Options{
 			WindowClassName:      service.SettingsWindowClass,
+			WebviewIsTransparent: false,
+			WindowIsTranslucent:  false,
+			BackdropType:         windows.None,
+		},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+func runNotesWindow() {
+	if platform.FocusExistingNotesWindow() {
+		return
+	}
+
+	app, err := service.NewNotesApp()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = wails.Run(&options.App{
+		Title:                    i18n.T("查看更新内容"),
+		Width:                    760,
+		Height:                   640,
+		DisableResize:            true,
+		Frameless:                true,
+		StartHidden:              true,
+		BackgroundColour:         &options.RGBA{R: 12, G: 14, B: 20, A: 255},
+		EnableDefaultContextMenu: false,
+		AssetServer: &assetserver.Options{
+			Assets:  frontendFS(),
+			Handler: service.MediaHandler(),
+		},
+		OnStartup:  app.Startup,
+		OnShutdown: app.Shutdown,
+		Bind:       []interface{}{app},
+		Windows: &windows.Options{
+			WindowClassName:      service.NotesWindowClass,
 			WebviewIsTransparent: false,
 			WindowIsTranslucent:  false,
 			BackdropType:         windows.None,

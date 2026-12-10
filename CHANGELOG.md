@@ -1,5 +1,20 @@
 # 更新日志
 
+## [1.3.0]
+
+### 新增
+
+- 新增「电池」模块，可在侧边栏查看电量与充放电状态。
+- 新增「查看更新内容」窗口，启动时若有新版本可查看本次更新说明。
+- 更新机制增强：支持自动安装与自动下载更新，更新检查间隔可在设置中配置；下载缓存与 SHA-256 校验，避免重复下载与损坏安装。
+- 待办界面全量重构：专业新建表单一次配齐备注/优先级/日期/时间/重复/提醒/分组/子任务，筛选栏常驻顶栏，新增右键上下文菜单管理待办条目。
+- 快捷启动增强：支持更多启动方式与排序调整。
+- 应用图标与托盘图标更新。
+
+### 优化
+
+- 多语言（中/英/繁）词条大幅补齐，切换语言即时生效。
+
 ## [1.2.1]
 
 ### 维护
@@ -48,7 +63,10 @@
 
 首个公开版本。
 
+[1.3.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.3.0
 [1.2.1]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.0.0
+
+> AI生成

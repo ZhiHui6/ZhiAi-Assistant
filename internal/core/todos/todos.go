@@ -13,6 +13,105 @@ import (
 )
 
 const dateLayout = "2006-01-02"
+const timeLayout = "15:04"
+
+var repeatKinds = map[string]bool{"daily": true, "weekly": true, "monthly": true, "weekday": true}
+
+func cleanTime(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	v := strings.TrimSpace(*s)
+	if len(v) > 5 {
+		v = v[:5]
+	}
+	if _, err := time.Parse(timeLayout, v); err != nil {
+		return nil
+	}
+	return &v
+}
+
+func cleanRepeat(v string) string {
+	v = strings.ToLower(strings.TrimSpace(v))
+	if repeatKinds[v] {
+		return v
+	}
+	return ""
+}
+
+func cleanRemind(v *int) *int {
+	if v == nil {
+		return nil
+	}
+	n := *v
+	if n < 0 || n > 10080 {
+		return nil
+	}
+	return &n
+}
+
+func cleanSubtasks(items []model.TodoSubtask) []model.TodoSubtask {
+	out := make([]model.TodoSubtask, 0, len(items))
+	for _, item := range items {
+		title := strings.TrimSpace(item.Title)
+		if title == "" {
+			continue
+		}
+		item.Title = title
+		if item.ID == "" {
+			item.ID = id.New()
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+func nextDue(date, repeat string) string {
+	base, err := time.ParseInLocation(dateLayout, date, time.Local)
+	if err != nil {
+		return ""
+	}
+	switch repeat {
+	case "daily":
+		base = base.AddDate(0, 0, 1)
+	case "weekly":
+		base = base.AddDate(0, 0, 7)
+	case "monthly":
+		year, month, day := base.Date()
+		nextMonth := month + 1
+		if nextMonth > 12 {
+			nextMonth = 1
+			year++
+		}
+		if last := time.Date(year, nextMonth+1, 0, 0, 0, 0, 0, time.Local).Day(); day > last {
+			day = last
+		}
+		base = time.Date(year, nextMonth, day, 0, 0, 0, 0, time.Local)
+	case "weekday":
+		base = base.AddDate(0, 0, 1)
+		for base.Weekday() == time.Saturday || base.Weekday() == time.Sunday {
+			base = base.AddDate(0, 0, 1)
+		}
+	default:
+		return ""
+	}
+	return dayString(base)
+}
+
+func dueAt(t model.Todo) (time.Time, bool) {
+	if t.DueDate == nil {
+		return time.Time{}, false
+	}
+	clock := "09:00"
+	if t.DueTime != nil {
+		clock = *t.DueTime
+	}
+	at, err := time.ParseInLocation(dateLayout+" "+timeLayout, *t.DueDate+" "+clock, time.Local)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return at, true
+}
 
 type Filter struct {
 	Scope string `json:"scope"`
@@ -21,21 +120,29 @@ type Filter struct {
 }
 
 type Input struct {
-	Title    string  `json:"title"`
-	Note     string  `json:"note,omitempty"`
-	Priority int     `json:"priority"`
-	DueDate  *string `json:"dueDate,omitempty"`
-	Group    string  `json:"group,omitempty"`
+	Title    string              `json:"title"`
+	Note     string              `json:"note,omitempty"`
+	Priority int                 `json:"priority"`
+	DueDate  *string             `json:"dueDate,omitempty"`
+	DueTime  *string             `json:"dueTime,omitempty"`
+	Repeat   string              `json:"repeat,omitempty"`
+	Remind   *int                `json:"remind,omitempty"`
+	Subtasks []model.TodoSubtask `json:"subtasks,omitempty"`
 }
 
 type Patch struct {
-	Title    *string `json:"title,omitempty"`
-	Note     *string `json:"note,omitempty"`
-	Priority *int    `json:"priority,omitempty"`
-	DueDate  *string `json:"dueDate,omitempty"`
-	ClearDue bool    `json:"clearDue,omitempty"`
-	Group    *string `json:"group,omitempty"`
-	Done     *bool   `json:"done,omitempty"`
+	Title        *string              `json:"title,omitempty"`
+	Note         *string              `json:"note,omitempty"`
+	Priority     *int                 `json:"priority,omitempty"`
+	DueDate      *string              `json:"dueDate,omitempty"`
+	ClearDue     bool                 `json:"clearDue,omitempty"`
+	DueTime      *string              `json:"dueTime,omitempty"`
+	ClearDueTime bool                 `json:"clearDueTime,omitempty"`
+	Repeat       *string              `json:"repeat,omitempty"`
+	Remind       *int                 `json:"remind,omitempty"`
+	ClearRemind  bool                 `json:"clearRemind,omitempty"`
+	Subtasks     *[]model.TodoSubtask `json:"subtasks,omitempty"`
+	Done         *bool                `json:"done,omitempty"`
 }
 
 type Stats struct {
@@ -163,7 +270,10 @@ func (m *Manager) Create(in Input) (model.Todo, error) {
 		Note:      in.Note,
 		Priority:  in.Priority,
 		DueDate:   cleanDate(in.DueDate),
-		Group:     in.Group,
+		DueTime:   cleanTime(in.DueTime),
+		Repeat:    cleanRepeat(in.Repeat),
+		Remind:    cleanRemind(in.Remind),
+		Subtasks:  cleanSubtasks(in.Subtasks),
 		CreatedAt: time.Now(),
 	}
 	m.doc.Update(func(d *model.TodosData) {
@@ -196,43 +306,95 @@ func cleanDate(s *string) *string {
 	return &v
 }
 
-func (m *Manager) Update(id string, p Patch) (model.Todo, error) {
+func (m *Manager) Update(todoID string, p Patch) (model.Todo, error) {
 	var res model.Todo
 	found := false
 	m.doc.Update(func(d *model.TodosData) {
 		for i := range d.Items {
-			if d.Items[i].ID != id {
+			item := &d.Items[i]
+			if item.ID != todoID {
 				continue
 			}
 			if p.Title != nil {
 				if v := strings.TrimSpace(*p.Title); v != "" {
-					d.Items[i].Title = v
+					item.Title = v
 				}
 			}
 			if p.Note != nil {
-				d.Items[i].Note = *p.Note
+				item.Note = *p.Note
 			}
 			if p.Priority != nil {
-				d.Items[i].Priority = *p.Priority
+				item.Priority = *p.Priority
 			}
+			dueChanged := false
 			if p.ClearDue {
-				d.Items[i].DueDate = nil
+				if item.DueDate != nil {
+					dueChanged = true
+				}
+				item.DueDate = nil
 			} else if p.DueDate != nil {
-				d.Items[i].DueDate = cleanDate(p.DueDate)
+				next := cleanDate(p.DueDate)
+				if !sameDate(item.DueDate, next) {
+					dueChanged = true
+				}
+				item.DueDate = next
 			}
-			if p.Group != nil {
-				d.Items[i].Group = *p.Group
+			if p.ClearDueTime {
+				if item.DueTime != nil {
+					dueChanged = true
+				}
+				item.DueTime = nil
+			} else if p.DueTime != nil {
+				next := cleanTime(p.DueTime)
+				if !sameTime(item.DueTime, next) {
+					dueChanged = true
+				}
+				item.DueTime = next
 			}
+		if dueChanged {
+			item.RemindedAt = nil
+		}
+		if p.Repeat != nil {
+				item.Repeat = cleanRepeat(*p.Repeat)
+			}
+			if p.ClearRemind {
+				item.Remind = nil
+			} else if p.Remind != nil {
+				item.Remind = cleanRemind(p.Remind)
+			}
+			if p.Subtasks != nil {
+				item.Subtasks = cleanSubtasks(*p.Subtasks)
+			}
+			wasDone := item.Done
 			if p.Done != nil {
-				d.Items[i].Done = *p.Done
+				item.Done = *p.Done
 				if *p.Done {
 					now := time.Now()
-					d.Items[i].CompletedAt = &now
+					item.CompletedAt = &now
 				} else {
-					d.Items[i].CompletedAt = nil
+					item.CompletedAt = nil
 				}
 			}
-			res = d.Items[i]
+			res = *item
+			if p.Done != nil && *p.Done && !wasDone && item.Repeat != "" && item.DueDate != nil {
+				if next := nextDue(*item.DueDate, item.Repeat); next != "" {
+					follow := *item
+					follow.ID = id.New()
+					follow.Done = false
+					follow.CompletedAt = nil
+					follow.RemindedAt = nil
+					follow.DueDate = &next
+					follow.CreatedAt = time.Now()
+					follow.Order = minOrder(d) - 1
+					subs := make([]model.TodoSubtask, 0, len(item.Subtasks))
+					for _, sub := range item.Subtasks {
+						sub.Done = false
+						subs = append(subs, sub)
+					}
+					follow.Subtasks = subs
+					d.Items = append(d.Items, follow)
+				}
+			}
 			found = true
 			return
 		}
@@ -241,6 +403,30 @@ func (m *Manager) Update(id string, p Patch) (model.Todo, error) {
 		return model.Todo{}, errors.New(i18n.T("待办不存在"))
 	}
 	return res, nil
+}
+
+func minOrder(d *model.TodosData) int {
+	min := 0
+	for _, x := range d.Items {
+		if x.Order < min {
+			min = x.Order
+		}
+	}
+	return min
+}
+
+func sameDate(a, b *string) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return *a == *b
+}
+
+func sameTime(a, b *string) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return *a == *b
 }
 
 func (m *Manager) Toggle(id string, done bool) (model.Todo, error) {
@@ -273,6 +459,10 @@ func (m *Manager) Restore(t model.Todo) (model.Todo, error) {
 		t.Priority = 1
 	}
 	t.DueDate = cleanDate(t.DueDate)
+	t.DueTime = cleanTime(t.DueTime)
+	t.Repeat = cleanRepeat(t.Repeat)
+	t.Remind = cleanRemind(t.Remind)
+	t.Subtasks = cleanSubtasks(t.Subtasks)
 	if t.ID != "" {
 		exists := false
 		m.doc.Read(func(d *model.TodosData) {
@@ -312,6 +502,49 @@ func (m *Manager) Reorder(orderedIDs []string) error {
 		}
 	})
 	return nil
+}
+
+func shouldRemind(t model.Todo, now time.Time) bool {
+	if t.Done || t.Remind == nil || t.RemindedAt != nil {
+		return false
+	}
+	at, ok := dueAt(t)
+	if !ok {
+		return false
+	}
+	fireAt := at.Add(-time.Duration(*t.Remind) * time.Minute)
+	return !now.Before(fireAt) && !now.After(at.Add(12*time.Hour))
+}
+
+func (m *Manager) DueReminders(now time.Time) []model.Todo {
+	var ids []string
+	m.doc.Read(func(d *model.TodosData) {
+		for _, item := range d.Items {
+			if shouldRemind(item, now) {
+				ids = append(ids, item.ID)
+			}
+		}
+	})
+	if len(ids) == 0 {
+		return nil
+	}
+	pending := make(map[string]bool, len(ids))
+	for _, v := range ids {
+		pending[v] = true
+	}
+	var out []model.Todo
+	m.doc.Update(func(d *model.TodosData) {
+		for i := range d.Items {
+			item := &d.Items[i]
+			if !pending[item.ID] {
+				continue
+			}
+			stamp := now
+			item.RemindedAt = &stamp
+			out = append(out, *item)
+		}
+	})
+	return out
 }
 
 func (m *Manager) Stats() Stats {

@@ -30,6 +30,9 @@ export const App = {
   closeSettings: () => call('App', 'CloseSettings'),
   fitSettingsWindow: (height) => call('App', 'FitSettingsWindow', height),
   openSettingsWindow: () => call('App', 'OpenSettingsWindow'),
+  openNotesWindow: () => call('App', 'OpenNotesWindow'),
+  showNotesWindow: () => call('App', 'ShowNotesWindow'),
+  closeNotesWindow: () => call('App', 'CloseNotesWindow'),
   sidebarRunning: () => call('App', 'SidebarRunning'),
   updateSettings: (s) => call('App', 'UpdateSettings', s),
   usageAutoAll: () => call('App', 'UsageAutoAll'),
@@ -100,6 +103,9 @@ export const Todos = {
   remove: (id) => call('Todos', 'Delete', id),
   restore: (todo) => call('Todos', 'Restore', todo),
   stats: () => call('Todos', 'Stats'),
+  batchDone: (ids, done) => call('Todos', 'BatchDone', ids, !!done),
+  batchDelete: (ids) => call('Todos', 'BatchDelete', ids),
+  batchDue: (ids, date) => call('Todos', 'BatchDue', ids, date || ''),
 };
 
 export const Calendar = {
@@ -131,6 +137,7 @@ export const Launch = {
   remove: (id) => call('Launch', 'Remove', id),
   rename: (id, name) => call('Launch', 'Rename', id, name),
   move: (id, categoryId) => call('Launch', 'Move', id, categoryId),
+  reorder: (id, index) => call('Launch', 'Reorder', id, index),
   addCategory: (name) => call('Launch', 'AddCategory', name),
   renameCategory: (id, name) => call('Launch', 'RenameCategory', id, name),
   removeCategory: (id) => call('Launch', 'RemoveCategory', id),
@@ -169,6 +176,11 @@ export const Usage = {
   ackNotice: () => call('Usage', 'AckNotice'),
   startWorkBuddyLogin: () => call('Usage', 'StartWorkBuddyLogin'),
   pollWorkBuddyLogin: (id) => call('Usage', 'PollWorkBuddyLogin', id),
+};
+
+export const Battery = {
+  read: (force) => call('Battery', 'Read', !!force),
+  openDriver: (hardwareId) => call('Battery', 'OpenDriver', hardwareId),
 };
 
 export const Mount = {

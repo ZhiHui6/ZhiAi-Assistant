@@ -26,22 +26,31 @@ type MemosData struct {
 	Items []Memo `json:"items"`
 }
 
+type TodoSubtask struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Done  bool   `json:"done"`
+}
+
 type Todo struct {
-	ID          string     `json:"id"`
-	Title       string     `json:"title"`
-	Note        string     `json:"note,omitempty"`
-	Done        bool       `json:"done"`
-	Priority    int        `json:"priority"`
-	DueDate     *string    `json:"dueDate,omitempty"`
-	Group       string     `json:"group,omitempty"`
-	Order       int        `json:"order"`
-	CreatedAt   time.Time  `json:"createdAt"`
-	CompletedAt *time.Time `json:"completedAt,omitempty"`
+	ID          string        `json:"id"`
+	Title       string        `json:"title"`
+	Note        string        `json:"note,omitempty"`
+	Done        bool          `json:"done"`
+	Priority    int           `json:"priority"`
+	DueDate     *string       `json:"dueDate,omitempty"`
+	DueTime     *string       `json:"dueTime,omitempty"`
+	Repeat      string        `json:"repeat,omitempty"`
+	Remind      *int          `json:"remind,omitempty"`
+	RemindedAt  *time.Time    `json:"remindedAt,omitempty"`
+	Subtasks    []TodoSubtask `json:"subtasks,omitempty"`
+	Order       int           `json:"order"`
+	CreatedAt   time.Time     `json:"createdAt"`
+	CompletedAt *time.Time    `json:"completedAt,omitempty"`
 }
 
 type TodosData struct {
-	Items  []Todo   `json:"items"`
-	Groups []string `json:"groups,omitempty"`
+	Items []Todo `json:"items"`
 }
 
 type ShelfItem struct {
@@ -153,11 +162,18 @@ type Settings struct {
 	HideLaunch            bool     `json:"hideLaunch"`
 	HiddenUsagePlatforms  []string `json:"hiddenUsagePlatforms"`
 	MemoAttachmentLimit   int      `json:"memoAttachmentLimit"`
+	HideMemoPreview       bool     `json:"hideMemoPreview"`
+	UpdateIntervalHours   int      `json:"updateIntervalHours"`
+	UpdateAutoDownload    bool     `json:"updateAutoDownload"`
+	UpdateAutoInstall     bool     `json:"updateAutoInstall"`
 	Clock12               bool     `json:"clock12"`
 	ShelfView             string   `json:"shelfView"`
 	ShelfScale            string   `json:"shelfScale"`
 	MountView             string   `json:"mountView"`
 	MountScale            string   `json:"mountScale"`
+	TodoDefaultScope      string   `json:"todoDefaultScope"`
+	TodoShowNote          bool     `json:"todoShowNote"`
+	TodoReminders         bool     `json:"todoReminders"`
 }
 
 func DefaultSettings() Settings {
@@ -187,5 +203,9 @@ func DefaultSettings() Settings {
 		MountView:           "list",
 		MountScale:          "normal",
 		MemoAttachmentLimit: 200,
+		UpdateIntervalHours: 6,
+		TodoDefaultScope:    "today",
+		TodoShowNote:        true,
+		TodoReminders:       true,
 	}
 }

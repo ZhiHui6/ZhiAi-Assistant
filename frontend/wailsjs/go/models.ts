@@ -49,6 +49,62 @@ export namespace model {
 	        this.enabled = source["enabled"];
 	    }
 	}
+	export class PeripheralBattery {
+	    kind: string;
+	    name: string;
+	    hardwareId: string;
+	    protocol: string;
+	    percent: number;
+	    charging: boolean;
+	    supported: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new PeripheralBattery(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.name = source["name"];
+	        this.hardwareId = source["hardwareId"];
+	        this.protocol = source["protocol"];
+	        this.percent = source["percent"];
+	        this.charging = source["charging"];
+	        this.supported = source["supported"];
+	    }
+	}
+	export class BatteryState {
+	    devices: PeripheralBattery[];
+	    updatedAt: time.Time;
+	
+	    static createFrom(source: any = {}) {
+	        return new BatteryState(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.devices = this.convertValues(source["devices"], PeripheralBattery);
+	        this.updatedAt = this.convertValues(source["updatedAt"], time.Time);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class Countdown {
 	    running: boolean;
 	    endAt?: time.Time;
@@ -263,6 +319,7 @@ export namespace model {
 	        this.order = source["order"];
 	    }
 	}
+	
 	export class Settings {
 	    edge: string;
 	    panelWidth: number;
@@ -289,11 +346,18 @@ export namespace model {
 	    hideLaunch: boolean;
 	    hiddenUsagePlatforms: string[];
 	    memoAttachmentLimit: number;
+	    hideMemoPreview: boolean;
+	    updateIntervalHours: number;
+	    updateAutoDownload: boolean;
+	    updateAutoInstall: boolean;
 	    clock12: boolean;
 	    shelfView: string;
 	    shelfScale: string;
 	    mountView: string;
 	    mountScale: string;
+	    todoDefaultScope: string;
+	    todoShowNote: boolean;
+	    todoReminders: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -326,11 +390,18 @@ export namespace model {
 	        this.hideLaunch = source["hideLaunch"];
 	        this.hiddenUsagePlatforms = source["hiddenUsagePlatforms"];
 	        this.memoAttachmentLimit = source["memoAttachmentLimit"];
+	        this.hideMemoPreview = source["hideMemoPreview"];
+	        this.updateIntervalHours = source["updateIntervalHours"];
+	        this.updateAutoDownload = source["updateAutoDownload"];
+	        this.updateAutoInstall = source["updateAutoInstall"];
 	        this.clock12 = source["clock12"];
 	        this.shelfView = source["shelfView"];
 	        this.shelfScale = source["shelfScale"];
 	        this.mountView = source["mountView"];
 	        this.mountScale = source["mountScale"];
+	        this.todoDefaultScope = source["todoDefaultScope"];
+	        this.todoShowNote = source["todoShowNote"];
+	        this.todoReminders = source["todoReminders"];
 	    }
 	}
 	export class ShelfItem {
@@ -497,6 +568,22 @@ export namespace model {
 		    return a;
 		}
 	}
+	export class TodoSubtask {
+	    id: string;
+	    title: string;
+	    done: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new TodoSubtask(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.done = source["done"];
+	    }
+	}
 	export class Todo {
 	    id: string;
 	    title: string;
@@ -504,7 +591,11 @@ export namespace model {
 	    done: boolean;
 	    priority: number;
 	    dueDate?: string;
-	    group?: string;
+	    dueTime?: string;
+	    repeat?: string;
+	    remind?: number;
+	    remindedAt?: time.Time;
+	    subtasks?: TodoSubtask[];
 	    order: number;
 	    createdAt: time.Time;
 	    completedAt?: time.Time;
@@ -521,7 +612,11 @@ export namespace model {
 	        this.done = source["done"];
 	        this.priority = source["priority"];
 	        this.dueDate = source["dueDate"];
-	        this.group = source["group"];
+	        this.dueTime = source["dueTime"];
+	        this.repeat = source["repeat"];
+	        this.remind = source["remind"];
+	        this.remindedAt = this.convertValues(source["remindedAt"], time.Time);
+	        this.subtasks = this.convertValues(source["subtasks"], TodoSubtask);
 	        this.order = source["order"];
 	        this.createdAt = this.convertValues(source["createdAt"], time.Time);
 	        this.completedAt = this.convertValues(source["completedAt"], time.Time);
@@ -545,6 +640,7 @@ export namespace model {
 		    return a;
 		}
 	}
+	
 	export class UsagePack {
 	    name?: string;
 	    total: number;
@@ -864,6 +960,18 @@ export namespace service {
 	        this.path = source["path"];
 	        this.bytes = source["bytes"];
 	        this.files = source["files"];
+	    }
+	}
+	export class Battery {
+	
+	
+	    static createFrom(source: any = {}) {
+	        return new Battery(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	
 	    }
 	}
 	export class Calendar {
@@ -1199,7 +1307,10 @@ export namespace todos {
 	    note?: string;
 	    priority: number;
 	    dueDate?: string;
-	    group?: string;
+	    dueTime?: string;
+	    repeat?: string;
+	    remind?: number;
+	    subtasks?: model.TodoSubtask[];
 	
 	    static createFrom(source: any = {}) {
 	        return new Input(source);
@@ -1211,8 +1322,29 @@ export namespace todos {
 	        this.note = source["note"];
 	        this.priority = source["priority"];
 	        this.dueDate = source["dueDate"];
-	        this.group = source["group"];
+	        this.dueTime = source["dueTime"];
+	        this.repeat = source["repeat"];
+	        this.remind = source["remind"];
+	        this.subtasks = this.convertValues(source["subtasks"], model.TodoSubtask);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class Patch {
 	    title?: string;
@@ -1220,7 +1352,12 @@ export namespace todos {
 	    priority?: number;
 	    dueDate?: string;
 	    clearDue?: boolean;
-	    group?: string;
+	    dueTime?: string;
+	    clearDueTime?: boolean;
+	    repeat?: string;
+	    remind?: number;
+	    clearRemind?: boolean;
+	    subtasks?: model.TodoSubtask[];
 	    done?: boolean;
 	
 	    static createFrom(source: any = {}) {
@@ -1234,9 +1371,32 @@ export namespace todos {
 	        this.priority = source["priority"];
 	        this.dueDate = source["dueDate"];
 	        this.clearDue = source["clearDue"];
-	        this.group = source["group"];
+	        this.dueTime = source["dueTime"];
+	        this.clearDueTime = source["clearDueTime"];
+	        this.repeat = source["repeat"];
+	        this.remind = source["remind"];
+	        this.clearRemind = source["clearRemind"];
+	        this.subtasks = this.convertValues(source["subtasks"], model.TodoSubtask);
 	        this.done = source["done"];
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class Stats {
 	    today: number;

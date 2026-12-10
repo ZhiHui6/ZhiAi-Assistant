@@ -1,19 +1,48 @@
-import { Todos, el, svgIcon, todayStr, toast } from './api.js';
+import { Todos, el, svgIcon, todayStr, toast, onEvent } from './api.js';
 import { t, tp } from './strings.js';
+import { enhanceSelect, refreshSelect } from './select.js';
 
 export function createTodos({ onChanged }) {
-  const input = document.getElementById('todoInput');
-  const addBtn = document.getElementById('todoAdd');
+  const searchEl = document.getElementById('todoSearch');
+  const priorityEl = document.getElementById('todoPriorityFilter');
+  const repeatEl = document.getElementById('todoNewRepeat');
+  const remindEl = document.getElementById('todoNewRemind');
+  const listEl = document.getElementById('todoList');
   const scopesEl = document.getElementById('todoScopes');
   const dateChip = document.getElementById('dateChip');
-  const listEl = document.getElementById('todoList');
+  const newPanel = document.getElementById('todoNewPanel');
+  const newBtn = document.getElementById('todoNewBtn');
+  const batchBtn = document.getElementById('todoBatchBtn');
+  const batchBar = document.getElementById('todoBatchBar');
+  const batchCountEl = document.getElementById('todoBatchCount');
+  const ctxMenu = document.getElementById('todoCtxMenu');
+
+  enhanceSelect(priorityEl);
+  enhanceSelect(repeatEl);
+  enhanceSelect(remindEl);
 
   let scope = 'today';
   let dateFilter = null;
+  let keyword = '';
+  let priorityFilter = '';
   let items = [];
   let stats = null;
   let loadSeq = 0;
   let doneLimit = 50;
+  let batchMode = false;
+  const selected = new Set();
+  let dragId = '';
+
+  const REPEAT_LABELS = { daily: '每天', weekly: '每周', monthly: '每月', weekday: '每个工作日' };
+
+  function repeatLabel(kind) {
+    return REPEAT_LABELS[kind] ? t(REPEAT_LABELS[kind]) : '';
+  }
+
+  function remindLabel(minutes) {
+    if (minutes === undefined || minutes === null) return '';
+    return minutes === 0 ? t('准时提醒') : tp('提前 {n} 分钟', { n: minutes });
+  }
 
   function currentFilter() {
     if (dateFilter) return { scope: 'date', date: dateFilter, limit: 0 };
@@ -26,6 +55,7 @@ export function createTodos({ onChanged }) {
     dateFilter = null;
     doneLimit = 50;
     dateChip.hidden = true;
+    scopesEl.scrollLeft = 0;
     [...scopesEl.querySelectorAll('.chip')].forEach((c) => {
       if (c.id !== 'dateChip') c.classList.toggle('active', c.dataset.scope === scope);
     });
@@ -42,6 +72,15 @@ export function createTodos({ onChanged }) {
     renderCounts();
     renderMore();
     listEl.scrollTop = top;
+  }
+
+  function filteredItems(list) {
+    const needle = keyword.trim().toLowerCase();
+    return list.filter((todo) => {
+      if (priorityFilter !== '' && (todo.priority ?? 1) !== Number(priorityFilter)) return false;
+      if (!needle) return true;
+      return [todo.title, todo.note].some((value) => (value || '').toLowerCase().includes(needle));
+    });
   }
 
   function renderMore() {
@@ -69,13 +108,16 @@ export function createTodos({ onChanged }) {
       if (!count) return;
       const value = values[chip.dataset.scope];
       count.textContent = value ? String(value) : '';
-      if (chip.dataset.scope === 'overdue') chip.classList.toggle('alert', value > 0);
+      if (chip.dataset.scope === 'open') {
+        chip.classList.toggle('alert', stats && stats.overdue > 0);
+      }
     });
   }
 
   function render() {
     listEl.innerHTML = '';
-    if (!items.length) {
+    const shown = filteredItems(items);
+    if (!shown.length) {
       const messages = {
         today: t('今天没有到期的待办\n添加一条开始吧'),
         week: t('本周暂无待办'),
@@ -87,7 +129,7 @@ export function createTodos({ onChanged }) {
       listEl.appendChild(el('div', 'empty', messages[dateFilter ? 'date' : scope] || t('暂无待办')));
       return;
     }
-    items.forEach((t) => listEl.appendChild(todoRow(t)));
+    shown.forEach((todo) => listEl.appendChild(todoRow(todo)));
   }
 
   function revealItem(id) {
@@ -96,79 +138,6 @@ export function createTodos({ onChanged }) {
     row.scrollIntoView({ block: 'nearest' });
     row.classList.add('flash');
     setTimeout(() => row.classList.remove('flash'), 1200);
-  }
-
-  function todoRow(todo) {
-    const row = el('div', 'todo');
-    row.dataset.id = todo.id;
-    if (todo.done) row.classList.add('done');
-
-    const check = el('button', 'todo-check');
-    check.appendChild(svgIcon('i-check'));
-    check.title = todo.done ? t('标记为未完成') : t('标记为完成');
-    check.addEventListener('click', async () => {
-      try {
-        await Todos.toggle(todo.id, !todo.done);
-        await load(true);
-        onChanged && onChanged();
-      } catch (err) {
-        toast(t('操作失败'));
-      }
-    });
-
-    const body = el('div', 'todo-body');
-    const title = el('div', 'todo-title', todo.title);
-    title.addEventListener('click', () => startEdit(title, todo));
-
-    const sub = el('div', 'todo-sub');
-    const prio = el('i', 'prio p' + (todo.priority ?? 1));
-    prio.title = [t('低优先级'), t('中优先级'), t('高优先级')][todo.priority] || '';
-    sub.appendChild(prio);
-    if (todo.dueDate) {
-      const due = el('span', 'due', formatDue(todo.dueDate));
-      const today = todayStr();
-      if (!todo.done && todo.dueDate < today) due.classList.add('overdue');
-      else if (todo.dueDate === today) due.classList.add('today');
-      sub.appendChild(due);
-    }
-    if (todo.group) sub.appendChild(el('span', 'tag', todo.group));
-    if (todo.note) sub.appendChild(el('span', 'todo-note', todo.note.slice(0, 40)));
-
-    const actions = el('div', 'card-actions');
-    const del = el('button', 'icon-btn sm');
-    del.appendChild(svgIcon('i-trash'));
-    del.title = t('删除');
-    del.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      try {
-        await Todos.remove(todo.id);
-        await load(true);
-        onChanged && onChanged();
-        toast(tp('已删除「{title}」', { title: todo.title.slice(0, 12) }), {
-          action: t('撤销'),
-          duration: 4200,
-          onAction: async () => {
-            try {
-              await Todos.restore(todo);
-              await load(true);
-              onChanged && onChanged();
-            } catch (err) {
-              toast(t('撤销失败'));
-            }
-          },
-        });
-      } catch (err) {
-        toast(t('删除失败'));
-      }
-    });
-    actions.appendChild(del);
-
-    body.appendChild(title);
-    body.appendChild(sub);
-    row.appendChild(check);
-    row.appendChild(body);
-    row.appendChild(actions);
-    return row;
   }
 
   function formatDue(dateStr) {
@@ -181,20 +150,151 @@ export function createTodos({ onChanged }) {
     return `${d.getMonth() + 1}/${d.getDate()}`;
   }
 
-  function startEdit(titleEl, todo) {
-    const inputEl = el('input');
-    inputEl.value = todo.title;
-    inputEl.style.cssText = 'width:100%;background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:3px 6px;color:inherit;font-family:inherit;font-size:12.8px;outline:none';
-    titleEl.replaceWith(inputEl);
-    inputEl.focus();
-    inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
+  function todoRow(todo) {
+    const row = el('div', 'todo');
+    row.dataset.id = todo.id;
+    if (todo.done) row.classList.add('done');
+    if (batchMode) row.classList.add('selectable');
+    if (selected.has(todo.id)) row.classList.add('selected');
+
+    if (batchMode) {
+      const pick = el('button', 'todo-pick');
+      pick.appendChild(svgIcon('i-check'));
+      pick.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleSelect(todo.id);
+      });
+      row.appendChild(pick);
+    } else {
+      const check = el('button', 'todo-check');
+      check.appendChild(svgIcon('i-check'));
+      check.title = todo.done ? t('标记为未完成') : t('标记为完成');
+      check.addEventListener('click', async () => {
+        try {
+          await Todos.toggle(todo.id, !todo.done);
+          await load(true);
+          onChanged && onChanged();
+        } catch (err) {
+          toast(t('操作失败'));
+        }
+      });
+      row.appendChild(check);
+    }
+
+    const body = el('div', 'todo-body');
+    const title = el('div', 'todo-title', todo.title);
+    title.addEventListener('click', () => {
+      if (batchMode) return;
+      startEdit(row, todo);
+    });
+
+    const sub = el('div', 'todo-sub');
+    const prio = el('i', 'prio p' + (todo.priority ?? 1));
+    prio.title = [t('低优先级'), t('中优先级'), t('高优先级')][todo.priority] || '';
+    sub.appendChild(prio);
+    if (todo.dueDate) {
+      const due = el('span', 'due', formatDue(todo.dueDate) + (todo.dueTime ? ' ' + todo.dueTime : ''));
+      const today = todayStr();
+      if (!todo.done && todo.dueDate < today) due.classList.add('overdue');
+      else if (todo.dueDate === today) due.classList.add('today');
+      sub.appendChild(due);
+    }
+    if (todo.repeat) {
+      const flag = el('span', 'todo-flag');
+      flag.appendChild(svgIcon('i-refresh', 'icon'));
+      flag.appendChild(el('span', '', repeatLabel(todo.repeat)));
+      flag.title = repeatLabel(todo.repeat);
+      sub.appendChild(flag);
+    }
+    if (todo.remind !== undefined && todo.remind !== null) {
+      const flag = el('span', 'todo-flag');
+      flag.appendChild(svgIcon('i-bell', 'icon'));
+      flag.title = remindLabel(todo.remind);
+      sub.appendChild(flag);
+    }
+    if (todo.subtasks && todo.subtasks.length) {
+      const doneCount = todo.subtasks.filter((item) => item.done).length;
+      const flag = el('span', 'todo-flag', `${doneCount}/${todo.subtasks.length}`);
+      flag.title = t('子任务');
+      sub.appendChild(flag);
+    }
+    if (todo.note) sub.appendChild(el('span', 'todo-note', todo.note.slice(0, 40)));
+
+    body.appendChild(title);
+    body.appendChild(sub);
+    row.appendChild(body);
+
+    if (!batchMode) {
+      const actions = el('div', 'todo-actions');
+      const editBtn = el('button', 'icon-btn sm');
+      editBtn.appendChild(svgIcon('i-edit'));
+      editBtn.title = t('编辑');
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startEdit(row, todo);
+      });
+      actions.appendChild(editBtn);
+      const delBtn = el('button', 'icon-btn sm');
+      delBtn.appendChild(svgIcon('i-trash'));
+      delBtn.title = t('删除');
+      delBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        try {
+          await Todos.remove(todo.id);
+          await load(true);
+          onChanged && onChanged();
+          toast(tp('已删除「{title}」', { title: todo.title.slice(0, 12) }), {
+            action: t('撤销'),
+            duration: 4200,
+            onAction: async () => {
+              try {
+                await Todos.restore(todo);
+                await load(true);
+                onChanged && onChanged();
+              } catch (err) {
+                toast(t('撤销失败'));
+              }
+            },
+          });
+        } catch (err) {
+          toast(t('删除失败'));
+        }
+      });
+      actions.appendChild(delBtn);
+      row.appendChild(actions);
+
+      row.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        openContextMenu(todo, e.clientX, e.clientY);
+      });
+    }
+    return row;
+  }
+
+  function startEdit(row, todo) {
+    const body = row.querySelector('.todo-body');
+    if (!body) return;
+    body.innerHTML = '';
+    const form = el('div', 'todo-edit');
+    const titleInput = el('input', 'todo-edit-input');
+    titleInput.value = todo.title;
+    const noteInput = el('input', 'todo-edit-input');
+    noteInput.placeholder = t('备注');
+    noteInput.value = todo.note || '';
+    form.appendChild(titleInput);
+    form.appendChild(noteInput);
+    body.appendChild(form);
+    titleInput.focus();
+    titleInput.setSelectionRange(titleInput.value.length, titleInput.value.length);
     let done = false;
     const finish = async (commit) => {
       if (done) return;
       done = true;
-      if (commit && inputEl.value.trim() && inputEl.value.trim() !== todo.title) {
+      if (commit) {
+        const patch = { title: titleInput.value.trim() };
+        if (noteInput.value.trim() !== (todo.note || '')) patch.note = noteInput.value.trim();
         try {
-          await Todos.update(todo.id, { title: inputEl.value.trim() });
+          await Todos.update(todo.id, patch);
           onChanged && onChanged();
         } catch (err) {
           toast(t('保存失败'));
@@ -202,8 +302,9 @@ export function createTodos({ onChanged }) {
       }
       await load(true);
     };
-    inputEl.addEventListener('blur', () => finish(true));
-    inputEl.addEventListener('keydown', (e) => {
+    titleInput.addEventListener('blur', () => finish(true));
+    noteInput.addEventListener('blur', () => finish(true));
+    form.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
         finish(false);
@@ -215,34 +316,307 @@ export function createTodos({ onChanged }) {
     });
   }
 
-  async function add() {
-    const title = input.value.trim();
+  function toggleSelect(id) {
+    if (selected.has(id)) selected.delete(id);
+    else selected.add(id);
+    render();
+    updateBatchCount();
+  }
+
+  function updateBatchCount() {
+    batchCountEl.textContent = t('已选 {n} 项', { n: selected.size });
+  }
+
+  function enterBatch() {
+    batchMode = true;
+    selected.clear();
+    batchBar.hidden = false;
+    batchBtn.classList.add('active');
+    render();
+    updateBatchCount();
+  }
+
+  function exitBatch() {
+    batchMode = false;
+    selected.clear();
+    batchBar.hidden = true;
+    batchBtn.classList.remove('active');
+    render();
+  }
+
+  async function batchAction(kind) {
+    const ids = [...selected];
+    if (!ids.length) return;
+    try {
+      if (kind === 'done') await Todos.batchDone(ids, true);
+      else if (kind === 'undone') await Todos.batchDone(ids, false);
+      else if (kind === 'delete') await Todos.batchDelete(ids);
+      else if (kind === 'due') {
+        const date = document.getElementById('todoBatchDate').value;
+        if (date) await Todos.batchDue(ids, date);
+      }
+      await load(true);
+      onChanged && onChanged();
+      exitBatch();
+    } catch (err) {
+      toast(t('操作失败'));
+    }
+  }
+
+  // ---- 新建表单 ----
+  let newPrio = 1;
+  let newDue = null;
+  let newDueTime = null;
+  let newSubs = [];
+
+  function resetNewForm() {
+    document.getElementById('todoNewTitle').value = '';
+    document.getElementById('todoNewNote').value = '';
+    newPrio = 1;
+    newDue = null;
+    newDueTime = null;
+    newSubs = [];
+    document.getElementById('todoNewDateInput').value = '';
+    document.getElementById('todoNewTimeInput').value = '';
+    repeatEl.value = '';
+    refreshSelect(repeatEl);
+    remindEl.value = '';
+    refreshSelect(remindEl);
+    [...document.getElementById('todoNewPrio').querySelectorAll('.tmenu-chip')].forEach((c) => {
+      c.classList.toggle('on', Number(c.dataset.p) === newPrio);
+    });
+    renderNewSubs();
+  }
+
+  function renderNewSubs() {
+    const box = document.getElementById('todoNewSubList');
+    box.innerHTML = '';
+    newSubs.forEach((sub, idx) => {
+      const row = el('div', 'todo-sub-edit-row');
+      const input = el('input', 'todo-edit-input');
+      input.value = sub;
+      input.placeholder = t('子任务');
+      const del = el('button', 'icon-btn sm');
+      del.appendChild(svgIcon('i-trash'));
+      del.addEventListener('click', () => {
+        newSubs.splice(idx, 1);
+        renderNewSubs();
+      });
+      row.appendChild(input);
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  function openNewForm() {
+    resetNewForm();
+    newPanel.hidden = false;
+    newBtn.classList.add('active');
+    newBtn.setAttribute('aria-expanded', 'true');
+    document.getElementById('todoNewTitle').focus();
+  }
+
+  function closeNewForm() {
+    newPanel.hidden = true;
+    newBtn.classList.remove('active');
+    newBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  async function saveNew() {
+    const title = document.getElementById('todoNewTitle').value.trim();
     if (!title) {
-      input.focus();
+      document.getElementById('todoNewTitle').focus();
       return;
     }
-    let targetScope = scope;
-    if (!dateFilter && (targetScope === 'overdue' || targetScope === 'done')) targetScope = 'today';
-    const dueDate = dateFilter ? dateFilter : targetScope === 'open' ? null : todayStr();
+    const note = document.getElementById('todoNewNote').value.trim();
+    const repeat = document.getElementById('todoNewRepeat').value;
+    const remindSel = document.getElementById('todoNewRemind').value;
+    const remind = remindSel ? Number(remindSel) : null;
+    const input = {
+      title,
+      note,
+      priority: newPrio,
+      dueDate: newDue,
+      dueTime: newDueTime,
+      repeat,
+      remind,
+      subtasks: newSubs.map((s) => ({ title: s, done: false })),
+    };
     try {
-      const created = await Todos.create({ title, priority: 1, dueDate, group: '' });
-      input.value = '';
-      if (!dateFilter) applyScope(targetScope);
+      const created = await Todos.create(input);
+      closeNewForm();
+      if (!dateFilter && (scope === 'overdue' || scope === 'done')) applyScope('today');
       await load(true);
       revealItem(created.id);
       onChanged && onChanged();
     } catch (err) {
       toast(t('添加失败'));
     }
-    input.focus();
   }
 
-  addBtn.addEventListener('click', add);
-  input.addEventListener('keydown', (e) => {
+  // ---- 右键菜单 ----
+  let ctxX = 0;
+  let ctxY = 0;
+
+  function closeContextMenu() {
+    if (ctxMenu) ctxMenu.hidden = true;
+  }
+
+  function positionContextMenu() {
+    if (!ctxMenu || ctxMenu.hidden) return;
+    const rect = ctxMenu.getBoundingClientRect();
+    let left = ctxX;
+    let top = ctxY;
+    if (left + rect.width > window.innerWidth - 4) left = Math.max(4, window.innerWidth - rect.width - 4);
+    if (top + rect.height > window.innerHeight - 4) top = Math.max(4, window.innerHeight - rect.height - 4);
+    ctxMenu.style.left = left + 'px';
+    ctxMenu.style.top = top + 'px';
+  }
+
+  function openContextMenu(todo, x, y) {
+    ctxX = x;
+    ctxY = y;
+    ctxMenu.innerHTML = '';
+    const addCmd = (icon, label, action, danger) => {
+      const btn = el('button', danger ? 'tmenu-item danger' : 'tmenu-item');
+      btn.appendChild(svgIcon(icon, 'icon'));
+      btn.appendChild(el('span', '', label));
+      btn.addEventListener('click', () => {
+        closeContextMenu();
+        action();
+      });
+      ctxMenu.appendChild(btn);
+    };
+    const addChip = (label, patch) => {
+      const chipBtn = el('button', 'tmenu-chip');
+      chipBtn.appendChild(el('span', '', label));
+      chipBtn.addEventListener('click', () => {
+        closeContextMenu();
+        patchTodo(todo.id, patch);
+      });
+      ctxMenu.appendChild(chipBtn);
+    };
+
+    addCmd('i-edit', t('编辑'), () => startEdit(listEl.querySelector(`.todo[data-id="${todo.id}"]`), todo));
+    addCmd('i-check', todo.done ? t('标记为未完成') : t('标记为完成'), async () => {
+      try {
+        await Todos.toggle(todo.id, !todo.done);
+        await load(true);
+        onChanged && onChanged();
+      } catch (err) {
+        toast(t('操作失败'));
+      }
+    });
+    ctxMenu.appendChild(el('div', 'tmenu-sep'));
+    addChip(t('今天'), { dueDate: todayStr() });
+    addChip(t('明天'), { dueDate: todayStr(addDays(1)) });
+    addChip(t('清除日期'), { clearDue: true });
+    ctxMenu.appendChild(el('div', 'tmenu-sep'));
+    addChip(t('低优先级'), { priority: 0 });
+    addChip(t('中优先级'), { priority: 1 });
+    addChip(t('高优先级'), { priority: 2 });
+    ctxMenu.appendChild(el('div', 'tmenu-sep'));
+    addCmd('i-trash', t('删除'), async () => {
+      try {
+        await Todos.remove(todo.id);
+        await load(true);
+        onChanged && onChanged();
+      } catch (err) {
+        toast(t('删除失败'));
+      }
+    }, true);
+    ctxMenu.hidden = false;
+    positionContextMenu();
+  }
+
+  async function patchTodo(id, patch) {
+    try {
+      await Todos.update(id, patch);
+      await load(true);
+      onChanged && onChanged();
+    } catch (err) {
+      toast(t('操作失败'));
+    }
+  }
+
+  function addDays(n) {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return d;
+  }
+
+  function nextMonday() {
+    const d = new Date();
+    const day = d.getDay();
+    const diff = day === 0 ? 1 : 8 - day;
+    d.setDate(d.getDate() + diff);
+    return d;
+  }
+
+  // ---- 事件绑定 ----
+  newBtn.addEventListener('click', () => {
+    if (newPanel.hidden) openNewForm();
+    else closeNewForm();
+  });
+  document.getElementById('todoNewCancel').addEventListener('click', closeNewForm);
+  document.getElementById('todoNewSave').addEventListener('click', saveNew);
+  document.getElementById('todoNewTitle').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      add();
+      saveNew();
     }
+  });
+  document.getElementById('todoNewPrio').addEventListener('click', (e) => {
+    const chip = e.target.closest('.tmenu-chip');
+    if (!chip) return;
+    newPrio = Number(chip.dataset.p);
+    [...document.getElementById('todoNewPrio').querySelectorAll('.tmenu-chip')].forEach((c) => {
+      c.classList.toggle('on', c === chip);
+    });
+  });
+  document.getElementById('todoNewDate').addEventListener('click', (e) => {
+    const chip = e.target.closest('.tmenu-chip');
+    if (!chip) return;
+    if (chip.dataset.days !== undefined) newDue = todayStr(addDays(Number(chip.dataset.days)));
+    else if (chip.dataset.nextmon) newDue = todayStr(nextMonday());
+    [...document.getElementById('todoNewDate').querySelectorAll('.tmenu-chip')].forEach((c) => {
+      c.classList.toggle('on', c === chip);
+    });
+  });
+  document.getElementById('todoNewDateInput').addEventListener('change', (e) => {
+    newDue = e.target.value || null;
+  });
+  document.getElementById('todoNewTimeInput').addEventListener('change', (e) => {
+    newDueTime = e.target.value || null;
+  });
+  document.getElementById('todoNewSubInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const value = e.target.value.trim();
+      if (value) {
+        newSubs.push(value);
+        e.target.value = '';
+        renderNewSubs();
+      }
+    }
+  });
+
+  batchBtn.addEventListener('click', () => {
+    if (batchMode) exitBatch();
+    else enterBatch();
+  });
+  document.getElementById('todoBatchExit').addEventListener('click', exitBatch);
+  batchBar.querySelectorAll('.todo-batch-btn').forEach((btn) => {
+    btn.addEventListener('click', () => batchAction(btn.dataset.batch));
+  });
+
+  searchEl.addEventListener('input', () => {
+    keyword = searchEl.value;
+    render();
+  });
+  priorityEl.addEventListener('change', () => {
+    priorityFilter = priorityEl.value;
+    render();
   });
 
   scopesEl.addEventListener('click', (e) => {
@@ -252,16 +626,17 @@ export function createTodos({ onChanged }) {
     load();
   });
 
-  dateChip.addEventListener('click', () => {
-    applyScope(scope);
-    load();
+  document.addEventListener('click', (e) => {
+    if (ctxMenu && !ctxMenu.hidden && !ctxMenu.contains(e.target)) closeContextMenu();
   });
+  window.addEventListener('resize', positionContextMenu);
+  window.addEventListener('blur', closeContextMenu);
 
   load();
 
   return {
     refresh: load,
-    focusInput: () => input.focus(),
+    focusInput: () => document.getElementById('todoNewTitle').focus(),
     setDate(dateStr) {
       if (dateStr) {
         dateFilter = dateStr;

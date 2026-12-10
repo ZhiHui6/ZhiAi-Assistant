@@ -22,4 +22,6 @@ export function Rename(arg1:string,arg2:string):Promise<void>;
 
 export function RenameCategory(arg1:string,arg2:string):Promise<void>;
 
+export function Reorder(arg1:string,arg2:number):Promise<void>;
+
 export function Reveal(arg1:string):Promise<void>;

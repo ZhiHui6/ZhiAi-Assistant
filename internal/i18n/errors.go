@@ -161,6 +161,7 @@ var errorTable = map[string]entry{
 	"当前已是最新版本":                       {"Already up to date", "目前已是最新版本"},
 	"发布包缺少校验文件，请前往发布页手动下载":           {"The release has no checksum file; download it from the release page", "發佈包缺少校驗檔案，請前往發佈頁手動下載"},
 	"无法定位程序文件":                       {"Unable to locate the program file", "無法定位程式檔案"},
+	"查看更新内容":                         {"View release notes", "查看更新內容"},
 	"无法校验更新包":                        {"Unable to verify the update package", "無法校驗更新包"},
 	"更新包校验失败，已中止":                    {"Update checksum failed; aborted", "更新包校驗失敗，已中止"},
 	"无法通知侧边栏退出":                      {"Unable to ask the sidebar to quit", "無法通知側邊欄結束"},

@@ -71,7 +71,9 @@ export function enhanceSelect(select) {
   function place() {
     const rect = btn.getBoundingClientRect();
     const menu = state.menu;
-    const width = Math.min(Math.max(rect.width, 168), 360);
+    menu.style.width = 'auto';
+    const natural = Math.ceil(menu.offsetWidth);
+    const width = Math.min(Math.max(rect.width, natural), 360);
     menu.style.width = width + 'px';
     menu.style.left = Math.max(8, Math.min(rect.left, innerWidth - width - 8)) + 'px';
     const height = Math.min(menu.scrollHeight, 280);

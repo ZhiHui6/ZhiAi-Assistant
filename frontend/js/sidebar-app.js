@@ -8,12 +8,15 @@ import { createLaunch } from './launch.js';
 import { createTimers } from './timers.js';
 import { createShutdown } from './shutdown.js';
 import { createUsage } from './usage.js';
+import { createBattery } from './battery.js';
+import { setPrefs, pref } from './prefs.js';
 import { captureStatic, dataText, getLocale, onLocaleChange, setLocale, t, tp } from './strings.js';
 
 captureStatic();
 setLocale(await App.locale().catch(() => 'zh-CN'));
 
 const initialSettings = await App.getSettings().catch(() => null);
+setPrefs(initialSettings);
 
 const sidebarRoot = document.getElementById('sidebarRoot');
 const panel = document.getElementById('panel');
@@ -22,10 +25,6 @@ const pinBtn = document.getElementById('btnPin');
 const settingsBtn = document.getElementById('btnSettings');
 const settingsDot = document.getElementById('settingsDot');
 const collapseBtn = document.getElementById('btnCollapse');
-const updateBar = document.getElementById('updateBar');
-const updateBarText = document.getElementById('updateBarText');
-const updateBarOpenBtn = document.getElementById('updateBarOpen');
-const updateBarCloseBtn = document.getElementById('updateBarClose');
 const edgeMark = document.getElementById('edgeMark');
 const launchDock = document.getElementById('launchDock');
 const shelfView = document.getElementById('view-shelf');
@@ -44,6 +43,8 @@ if (typeof ResizeObserver !== 'undefined' && appListEl) {
   new ResizeObserver(updateLaunchCells).observe(appListEl);
 }
 window.addEventListener('resize', updateLaunchCells);
+
+const BATTERY_AUTO_REFRESH_MS = 60000;
 
 let activeTab = 'memos';
 let pinned = false;
@@ -93,21 +94,21 @@ const launcher = createLaunch();
 const timers = createTimers();
 const shutdown = createShutdown();
 const usage = createUsage();
+const battery = createBattery();
 
 let pendingUpdateVersion = '';
 
 function renderUpdateNotice(info) {
-  if (!info || !info.latest) return;
+  if (!info || !info.latest || !info.hasUpdate) return;
   pendingUpdateVersion = info.latest;
-  updateBarText.textContent = tp('发现新版本 v{v}', { v: info.latest });
-  updateBar.hidden = false;
   settingsDot.hidden = false;
+  settingsBtn.title = tp('发现新版本 v{v}，点击查看', { v: info.latest });
 }
 
 function clearUpdateNotice() {
   pendingUpdateVersion = '';
-  updateBar.hidden = true;
   settingsDot.hidden = true;
+  settingsBtn.title = t('设置');
 }
 
 onEvent('update:available', renderUpdateNotice);
@@ -116,13 +117,6 @@ App.updateNotice()
     if (info) renderUpdateNotice(info);
   })
   .catch(() => {});
-updateBarOpenBtn.addEventListener('click', () => {
-  App.showSettingsPage('about').catch(() => {});
-});
-updateBarCloseBtn.addEventListener('click', () => {
-  if (pendingUpdateVersion) App.dismissUpdate(pendingUpdateVersion).catch(() => {});
-  clearUpdateNotice();
-});
 
 onLocaleChange(() => {
   applyTodaySuffix();
@@ -135,8 +129,8 @@ onLocaleChange(() => {
   timers.refresh();
   shutdown.refresh();
   usage.refresh();
-  if (!updateBar.hidden && pendingUpdateVersion) {
-    updateBarText.textContent = tp('发现新版本 v{v}', { v: pendingUpdateVersion });
+  if (pendingUpdateVersion) {
+    settingsBtn.title = tp('发现新版本 v{v}，点击查看', { v: pendingUpdateVersion });
   }
   syncPinButton();
 });
@@ -274,6 +268,10 @@ tabsEl.addEventListener('click', (e) => {
 });
 
 settingsBtn.addEventListener('click', () => {
+  if (pendingUpdateVersion) {
+    App.showSettingsPage('update').catch(() => toast(t('无法打开设置窗口')));
+    return;
+  }
   App.openSettingsWindow().catch(() => toast(t('无法打开设置窗口')));
 });
 
@@ -337,10 +335,15 @@ onEvent('panel:shown', (payload) => {
   if (activeTab === 'timers') timers.refresh();
   if (activeTab === 'shutdown') shutdown.refresh();
   if (activeTab === 'usage') usage.refresh();
+  if (activeTab === 'battery') battery.refresh();
   calendar.refresh();
 });
 
 onEvent('settings:changed', (s) => {
+  const prevHidePreview = pref('hideMemoPreview', false);
+  setPrefs(s);
+  if (pref('hideMemoPreview', false) !== prevHidePreview) memos.refresh();
+  todos.applySettings();
   applyAppearance(s);
   if (s && s.language) {
     App.locale()
@@ -507,7 +510,7 @@ App.isDebug()
   })
   .catch(() => {});
 
-['memos', 'todos', 'shelf', 'timers', 'shutdown', 'usage'].forEach((tab) => {
+['memos', 'todos', 'shelf', 'timers', 'shutdown', 'usage', 'battery'].forEach((tab) => {
   document.querySelector(`.tab[data-tab="${tab}"]`).addEventListener('click', () => {
     if (tab === 'shelf') shelf.refresh();
     if (tab === 'todos') todos.refresh();
@@ -515,6 +518,11 @@ App.isDebug()
     if (tab === 'timers') timers.refresh();
     if (tab === 'shutdown') shutdown.refresh();
     if (tab === 'usage') usage.refresh();
+    if (tab === 'battery') battery.refresh();
   });
 });
+
+setInterval(() => {
+  if (activeTab === 'battery' && !idleMode) battery.refresh(true);
+}, BATTERY_AUTO_REFRESH_MS);
 

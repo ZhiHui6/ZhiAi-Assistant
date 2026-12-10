@@ -63,7 +63,7 @@ type ghAsset struct {
 func (a *App) AboutInfo() AboutInfo {
 	version := normalizeVersion(buildinfo.Version)
 	if version == "" {
-		version = "1.2.0"
+		version = "1.3.0"
 	}
 	return AboutInfo{
 		Name:        i18n.T(buildinfo.AppName),
@@ -138,9 +138,21 @@ func (a *App) InstallUpdate() error {
 	}
 	tmp := exe + ".new"
 	_ = os.Remove(tmp)
-	if err := downloadFile(info.DownloadURL, tmp); err != nil {
-		_ = os.Remove(tmp)
-		return err
+	staged := false
+	if cached := readUpdateCache().Downloaded; cached != "" {
+		if sum, err := fileSHA256(cached); err == nil {
+			if want, werr := resolveChecksum(info); werr == nil && strings.EqualFold(sum, want) {
+				if err := copyFile(cached, tmp); err == nil {
+					staged = true
+				}
+			}
+		}
+	}
+	if !staged {
+		if err := downloadFile(info.DownloadURL, tmp); err != nil {
+			_ = os.Remove(tmp)
+			return err
+		}
 	}
 	want, err := resolveChecksum(info)
 	if err != nil {
@@ -187,6 +199,7 @@ func (a *App) InstallUpdate() error {
 		}
 		return errors.New(i18n.T("写入新版本失败，已回滚"))
 	}
+	clearDownloaded()
 	if wasRunning {
 		if err := exec.Command(exe).Start(); err != nil {
 			return errors.New(i18n.T("更新已写入，但自动启动失败，请手动启动程序"))

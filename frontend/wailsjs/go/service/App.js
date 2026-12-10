@@ -14,6 +14,10 @@ export function BackupContents(arg1) {
   return window['go']['service']['App']['BackupContents'](arg1);
 }
 
+export function Battery() {
+  return window['go']['service']['App']['Battery']();
+}
+
 export function BeforeCloseSettings(arg1) {
   return window['go']['service']['App']['BeforeCloseSettings'](arg1);
 }
@@ -32,6 +36,10 @@ export function CheckUpdate() {
 
 export function ClipboardText() {
   return window['go']['service']['App']['ClipboardText']();
+}
+
+export function CloseNotesWindow() {
+  return window['go']['service']['App']['CloseNotesWindow']();
 }
 
 export function CloseSettings() {
@@ -130,6 +138,10 @@ export function OpenExternal(arg1) {
   return window['go']['service']['App']['OpenExternal'](arg1);
 }
 
+export function OpenNotesWindow() {
+  return window['go']['service']['App']['OpenNotesWindow']();
+}
+
 export function OpenSettingsWindow() {
   return window['go']['service']['App']['OpenSettingsWindow']();
 }
@@ -212,6 +224,10 @@ export function SetUsageAutoAll(arg1) {
 
 export function Shelf() {
   return window['go']['service']['App']['Shelf']();
+}
+
+export function ShowNotesWindow() {
+  return window['go']['service']['App']['ShowNotesWindow']();
 }
 
 export function ShowSettingsPage(arg1) {

@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.0]
+
+### Added
+
+- New Battery module: check battery level and charge/discharge status right from the sidebar.
+- New "View update notes" window: when a new version is available, browse what changed before installing.
+- Enhanced update mechanism: auto-install and auto-download updates, configurable update check interval, plus download caching with SHA-256 verification to avoid re-downloading and broken installs.
+- Todos interface fully reworked: a pro creation form sets notes, priority, date, time, repeat, reminder, group and subtasks in one go; filters stay pinned to the top bar; a right-click context menu manages todo entries.
+- Quick launch enhancements: more launch options and reorderable entries.
+- New app and tray icons.
+
+### Changed
+
+- Many more English and Traditional Chinese strings, switching languages now applies instantly.
+
 ## [1.2.1]
 
 ### Maintenance
@@ -51,7 +66,10 @@
 
 First public release.
 
+[1.3.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.3.0
 [1.2.1]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.0.0
+
+> AI生成

@@ -42,6 +42,10 @@ export function RenameCategory(arg1, arg2) {
   return window['go']['service']['Launch']['RenameCategory'](arg1, arg2);
 }
 
+export function Reorder(arg1, arg2) {
+  return window['go']['service']['Launch']['Reorder'](arg1, arg2);
+}
+
 export function Reveal(arg1) {
   return window['go']['service']['Launch']['Reveal'](arg1);
 }

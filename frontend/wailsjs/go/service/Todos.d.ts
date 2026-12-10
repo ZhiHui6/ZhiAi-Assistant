@@ -3,9 +3,17 @@
 import {todos} from '../models';
 import {model} from '../models';
 
+export function BatchDelete(arg1:Array<string>):Promise<number>;
+
+export function BatchDone(arg1:Array<string>,arg2:boolean):Promise<number>;
+
+export function BatchDue(arg1:Array<string>,arg2:string):Promise<number>;
+
 export function Create(arg1:todos.Input):Promise<model.Todo>;
 
 export function Delete(arg1:string):Promise<void>;
+
+export function DueReminders():Promise<Array<model.Todo>>;
 
 export function List(arg1:todos.Filter):Promise<Array<model.Todo>>;
 

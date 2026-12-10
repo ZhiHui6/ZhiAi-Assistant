@@ -63,6 +63,238 @@
   "Usage",
   "用量"
  ],
+ "电量": [
+  "Battery",
+  "電量"
+ ],
+ "键盘": [
+  "Keyboard",
+  "鍵盤"
+ ],
+ "鼠标": [
+  "Mouse",
+  "滑鼠"
+ ],
+ "设备": [
+  "Device",
+  "裝置"
+ ],
+ "正在读取…": [
+  "Reading…",
+  "正在讀取…"
+ ],
+ "读取失败，点刷新重试": [
+  "Couldn't read. Tap Refresh to retry.",
+  "讀取失敗，請點重新整理"
+ ],
+ "读取键盘与鼠标电量": [
+  "Keyboard and mouse battery",
+  "鍵盤與滑鼠電量"
+ ],
+ "外设电量": [
+  "Peripherals",
+  "外周邊電量"
+ ],
+ "{n}/{total} 台可读取": [
+  "{n}/{total} devices available",
+  "{n}/{total} 台可讀取"
+ ],
+ "已连接": [
+  "Connected",
+  "已連線"
+ ],
+ "立即刷新": [
+  "Refresh now",
+  "立即重新整理"
+ ],
+ "批量": [
+  "Batch",
+  "批次"
+ ],
+ "批量操作": [
+  "Batch actions",
+  "批次操作"
+ ],
+ "退出批量": [
+  "Exit batch",
+  "離開批次"
+ ],
+ "已选 {n} 项": [
+  "{n} selected",
+  "已選 {n} 項"
+ ],
+ "标记完成": [
+  "Mark done",
+  "標記完成"
+ ],
+ "取消完成": [
+  "Mark open",
+  "取消完成"
+ ],
+ "改期": [
+  "Reschedule",
+  "改期"
+ ],
+ "请先选择待办": [
+  "Select a to-do first",
+  "請先選擇待辦"
+ ],
+ "请先选择日期": [
+  "Pick a date first",
+  "請先選擇日期"
+ ],
+ "已更新 {n} 项": [
+  "Updated {n} items",
+  "已更新 {n} 項"
+ ],
+ "已删除 {n} 项": [
+  "Deleted {n} items",
+  "已刪除 {n} 項"
+ ],
+ "重复需要先设置日期": [
+  "Recurring to-dos need a due date",
+  "重複待辦需要先設定日期"
+ ],
+ "到期时间": [
+  "Due time",
+  "到期時間"
+ ],
+ "重复": [
+  "Repeat",
+  "重複"
+ ],
+ "提醒": [
+  "Reminder",
+  "提醒"
+ ],
+ "不重复": [
+  "No repeat",
+  "不重複"
+ ],
+ "每周": [
+  "Weekly",
+  "每週"
+ ],
+ "每月": [
+  "Monthly",
+  "每月"
+ ],
+ "每个工作日": [
+  "Weekdays",
+  "每個工作日"
+ ],
+ "不提醒": [
+  "No reminder",
+  "不提醒"
+ ],
+ "准时提醒": [
+  "At due time",
+  "準時提醒"
+ ],
+ "提前 5 分钟": [
+  "5 min before",
+  "提前 5 分鐘"
+ ],
+ "提前 15 分钟": [
+  "15 min before",
+  "提前 15 分鐘"
+ ],
+ "提前 30 分钟": [
+  "30 min before",
+  "提前 30 分鐘"
+ ],
+ "提前 1 小时": [
+  "1 hour before",
+  "提前 1 小時"
+ ],
+ "提前 1 天": [
+  "1 day before",
+  "提前 1 天"
+ ],
+ "提前 {n} 分钟": [
+  "{n} min before",
+  "提前 {n} 分鐘"
+ ],
+ "子任务": [
+  "Subtasks",
+  "子任務"
+ ],
+ "添加子任务": [
+  "Add a subtask",
+  "新增子任務"
+ ],
+ "恢复": [
+  "Restore",
+  "還原"
+ ],
+ "到期提醒": [
+  "Due reminders",
+  "到期提醒"
+ ],
+ "输入框支持快捷语法：明天 交周报 #工作 !高 会解析出日期、分组与优先级；编辑面板可补充到期时间、重复规则与提前提醒，并拆分子任务。": [
+  "Quick syntax in the input box: \"明天 交周报 #工作 !高\" parses the date, group and priority. The editor adds due time, repeat rules, reminders and subtasks.",
+  "輸入框支援快捷語法：明天 交週報 #工作 !高 會解析出日期、分組與優先級；編輯面板可補充到期時間、重複規則與提前提醒，並拆分子任務。"
+ ],
+ "重复任务完成后会自动生成下一次，子任务重置为未完成；到提醒时间会弹出提示并播放提示音，可在设置 → 待办中关闭。": [
+  "Completing a recurring to-do creates the next occurrence and resets its subtasks. Reminders pop up and play a sound; disable them in Settings → To-dos.",
+  "重複任務完成後會自動產生下一次，子任務重置為未完成；到提醒時間會彈出提示並播放提示音，可在設定 → 待辦中關閉。"
+ ],
+ "点「批量」可多选待办，一次完成、改期、分组或删除。": [
+  "Batch lets you select several to-dos and complete, reschedule, regroup or delete them at once.",
+  "點「批次」可多選待辦，一次完成、改期、分組或刪除。"
+ ],
+ "有待办到期时弹出提示并播放提示音": [
+  "Show a prompt and play a sound when a to-do is due",
+  "有待辦到期時彈出提示並播放提示音"
+ ],
+ "待办提醒：{title}": [
+  "To-do reminder: {title}",
+  "待辦提醒：{title}"
+ ],
+ "{n} 条待办到期": [
+  "{n} to-dos due",
+  "{n} 條待辦到期"
+ ],
+ "打开配置程序": [
+  "Open configuration app",
+  "開啟設定程式"
+ ],
+ "60 秒自动刷新": [
+  "Auto refresh every 60s",
+  "每 60 秒自動重新整理"
+ ],
+ "电量充满": [
+  "Full charge",
+  "電量已滿"
+ ],
+ "电量充足": [
+  "Battery good",
+  "電量充足"
+ ],
+ "电量正常": [
+  "Battery normal",
+  "電量正常"
+ ],
+ "未提供电量": [
+  "Battery not available",
+  "未提供電量"
+ ],
+ "该设备没有向系统提供电量信息": [
+  "This device does not report battery level to Windows",
+  "此裝置未向系統提供電量資訊"
+ ],
+ "未检测到键盘或鼠标": [
+  "No keyboard or mouse detected",
+  "未偵測到鍵盤或滑鼠"
+ ],
+ "充电中": [
+  "Charging",
+  "充電中"
+ ],
+ "电量偏低": [
+  "Battery low",
+  "電量偏低"
+ ],
  "本周": [
   "This week",
   "本週"
@@ -74,6 +306,54 @@
  "分组": [
   "Group",
   "分組"
+ ],
+ "保存": [
+  "Save",
+  "儲存"
+ ],
+ "备注": [
+  "Note",
+  "備註"
+ ],
+ "优先级": [
+  "Priority",
+  "優先級"
+ ],
+ "搜索标题或备注": [
+  "Search title or note",
+  "搜尋標題或備註"
+ ],
+  "全部优先级": [
+    "All priorities",
+    "所有優先級"
+  ],
+  "排序失败": [
+  "Sort failed",
+  "排序失敗"
+ ],
+ "默认视图": [
+  "Default view",
+  "預設檢視"
+ ],
+ "打开待办页时优先显示的分类": [
+  "Category shown first when the to-do page opens",
+  "開啟待辦頁時優先顯示的分類"
+ ],
+ "显示备注": [
+  "Show note",
+  "顯示備註"
+ ],
+  "在待办标题下方显示备注摘要": [
+    "Show a note summary under the to-do title",
+    "在待辦標題下方顯示備註摘要"
+  ],
+  "日期": [
+  "Date",
+  "日期"
+ ],
+ "后天": [
+  "Day after tomorrow",
+  "後天"
  ],
  "挂载": [
   "Mount",
@@ -939,9 +1219,9 @@
   "Show Lunar Dates and Holidays",
   "日曆顯示農曆/節日"
  ],
- "添加待办，回车确认": [
-  "Add a to-do, press Enter",
-  "新增待辦，按 Enter 確認"
+ "添加待办：明天 交周报 #工作 !高": [
+  "Add a to-do: Tomorrow submit report #work !high",
+  "新增待辦：明天 交週報 #工作 !高"
  ],
  "后端服务尚未就绪：": [
   "Backend not ready: ",
@@ -1223,10 +1503,10 @@
   "Usage and check-in",
   "用量與簽到"
  ],
- "用量页汇总 Qoder、WorkBuddy、Trae 的额度、重置日期与更新时间，「刷新全部」重新读取，「一键签到」为支持的平台领取签到奖励。": [
-  "The Usage page summarises quota, reset date and last refresh for Qoder, WorkBuddy and Trae. “Refresh all” re-reads them, and “Check in all” claims the daily reward on platforms that support it.",
-  "用量頁彙總 Qoder、WorkBuddy、Trae 的額度、重設日期與更新時間，「刷新全部」重新讀取，「一鍵簽到」為支援的平台領取簽到獎勵。"
- ],
+  "用量页汇总 Qoder、WorkBuddy、Trae 的额度、重置日期与更新时间，「刷新全部」重新读取，「一键签到」为支持的平台领取签到奖励。": [
+    "The Usage page summarises quota, reset date and last refresh for Qoder, WorkBuddy and Trae. “Refresh all” re-reads them, and “Check in all” claims the daily reward on platforms that support it.",
+    "用量頁彙總 Qoder、WorkBuddy、Trae 的額度、重設日期與更新時間，「刷新全部」重新讀取，「一鍵簽到」為支援的平台領取簽到獎勵。"
+  ],
  "快捷键与设置": [
   "Hotkey and settings",
   "快速鍵與設定"
@@ -1391,13 +1671,61 @@
   "View",
   "檢視"
  ],
- "忽略此版本": [
-  "Ignore this version",
-  "忽略此版本"
+ "发现新版本 v{v}，点击查看": [
+  "New version v{v} — click to view",
+  "發現新版本 v{v}，點擊查看"
  ],
- "自动检查会在启动时与每 6 小时静默进行一次，发现新版本会在侧边栏顶部提示；可在关于页关闭自动检查。": [
-  "Automatic checks run silently at startup and every 6 hours; new versions appear in a bar at the top of the sidebar and can be turned off on the About page.",
-  "自動檢查會在啟動時與每 6 小時靜默進行一次，發現新版本會在側邊欄頂端提示；可在關於頁關閉自動檢查。"
+ "附件悬停预览": [
+  "Attachment hover preview",
+  "附件懸停預覽"
+ ],
+ "悬停附件时在文件名提示上方显示图片、文本或视频画面预览": [
+  "When hovering an attachment, show image, text or video previews above the filename tip",
+  "懸停附件時在檔名提示上方顯示圖片、文字或影片畫面預覽"
+ ],
+ "查看更新内容": [
+  "View release notes",
+  "查看更新內容"
+ ],
+ "检查间隔": [
+  "Check interval",
+  "檢查間隔"
+ ],
+ "检查更新间隔": [
+  "Update check interval",
+  "檢查更新間隔"
+ ],
+ "1 小时": [
+  "1 hour",
+  "1 小時"
+ ],
+ "2 小时": [
+  "2 hours",
+  "2 小時"
+ ],
+ "6 小时": [
+  "6 hours",
+  "6 小時"
+ ],
+ "12 小时": [
+  "12 hours",
+  "12 小時"
+ ],
+ "24 小时": [
+  "24 hours",
+  "24 小時"
+ ],
+ "自动下载更新": [
+  "Auto-download updates",
+  "自動下載更新"
+ ],
+ "自动安装更新": [
+  "Auto-install updates",
+  "自動安裝更新"
+ ],
+ "自动检查会在启动时与每 6 小时静默进行一次，发现新版本时设置按钮上会显示红点；可在关于页关闭自动检查。": [
+  "Automatic checks run silently at startup and every 6 hours; a red dot appears on the settings button when a new version is found. Auto-check can be turned off on the About page.",
+  "自動檢查會在啟動時與每 6 小時靜默進行一次，發現新版本時設定按鈕上會顯示紅點；可在關於頁關閉自動檢查。"
  ],
  "发现新版本 v{v}": [
   "New version v{v}",
@@ -1559,9 +1887,9 @@
   "Data lives in the folder set under Settings → Data → Location, written atomically with .bak copies; unreadable older files are moved aside as .corrupt.",
   "資料保存在「設定 → 資料 → 儲存位置」指定的目錄，採用 JSON 原子寫入並保留 .bak 備份；無法讀取的舊檔案會轉存為 .corrupt。"
  ],
- "顶栏齿轮打开独立的设置窗口，设置、帮助与关于都在其中，改动会自动保存。": [
-  "The gear in the top bar opens a separate Settings window that also hosts Help and About; changes save automatically.",
-  "頂欄齒輪開啟獨立的設定視窗，設定、說明與關於都在其中，變更會自動儲存。"
+ "顶栏齿轮打开独立的设置窗口，设置、帮助、更新与关于都在其中，改动会自动保存。": [
+  "The gear in the top bar opens a separate Settings window that also hosts Help, Update, and About; changes save automatically.",
+  "頂欄齒輪開啟獨立的設定視窗，設定、說明、更新與關於都在其中，變更會自動儲存。"
  ],
  "贴边自动隐藏开启时，鼠标靠近屏幕边缘即展开，离开后约 0.2 秒收起；开启「减少动画效果」后立即收起。收起后边缘仍露出书签条，鼠标移到边缘即可再次展开。": [
   "With edge auto-hide on, move the pointer near the screen edge to open; it collapses about 0.2 s after you leave, or immediately with Reduce motion. A bookmark strip stays visible when collapsed; move the pointer to the edge to open again.",
@@ -1623,9 +1951,9 @@
   "Usage sign-in credentials are encrypted per Windows user; after importing on another machine or account they expire and you must sign in again.",
   "用量登入憑證由 Windows 使用者加密儲存，換機或換使用者匯入後會失效，需要重新登入。"
  ],
- "在设置窗口的「关于」页点击检查更新，程序会读取 GitHub Releases 的最新版本。发布包带校验信息时可下载并自动替换；缺少校验文件时只能前往发布页手动下载。": [
-  "Click Check for updates on the About page of the Settings window to read the latest GitHub Releases version. If the release includes checksum info the app can download and replace itself; without it you can only open the release page and download manually.",
-  "在設定視窗的「關於」頁點擊檢查更新，程式會讀取 GitHub Releases 的最新版本。發佈包帶校驗資訊時可下載並自動替換；缺少校驗檔案時只能前往發佈頁手動下載。"
+ "在设置窗口的「更新」页点击检查更新，程序会读取 GitHub Releases 的最新版本。发布包带校验信息时可下载并自动替换；缺少校验文件时只能前往发布页手动下载。": [
+  "Click Check for updates on the Update page of the Settings window to read the latest GitHub Releases version. If the release includes checksum info the app can download and replace itself; without it you can only open the release page and download manually.",
+  "在設定視窗的「更新」頁點擊檢查更新，程式會讀取 GitHub Releases 的最新版本。發佈包帶校驗資訊時可下載並自動替換；缺少校驗檔案時只能前往發佈頁手動下載。"
  ],
  "启动时若首选组合被占用，会依次尝试备用组合并在托盘提示；在设置中改成被占用的组合不会自动回落，只会提示注册失败。设置窗口中的改动实时预览并自动保存，关闭窗口不会回滚；侧边栏未运行时，部分设置会在下次启动生效。": [
   "If the preferred hotkey is taken at startup, the app tries fallback combinations and reports it in the tray. A combination typed in Settings is not replaced automatically; you only get a registration failure notice. Changes preview live and save automatically; they are not rolled back when the window closes, and some apply on the next sidebar start if it is not running.",
@@ -2095,9 +2423,17 @@
   "Memos",
   "速記"
  ],
- "面板从上到下依次是日历、快捷启动和六个标签页：速记、待办、收纳、计时、关机、用量。功能区顺序固定，不能拖动调整。": [
-  "Top to bottom, the panel shows the calendar, quick launch and six tabs: Memos, To-do, Shelf, Timers, Shutdown and Usage. The zone order is fixed and cannot be dragged.",
-  "面板由上到下依序是日曆、快捷啟動和六個標籤頁：速記、待辦、收納、計時、關機、用量。功能區順序固定，無法拖動調整。"
+ "面板从上到下依次是日历、快捷启动和七个标签页：速记、待办、收纳、计时、关机、用量、电量。功能区顺序固定，不能拖动调整。": [
+  "Top to bottom, the panel shows the calendar, quick launch and seven tabs: Memos, To-do, Shelf, Timers, Shutdown, Usage and Battery. The zone order is fixed and cannot be dragged.",
+  "面板由上到下依序是日曆、快捷啟動和七個標籤頁：速記、待辦、收納、計時、關機、用量、電量。功能區順序固定，無法拖動調整。"
+ ],
+ "电量页显示当前连接的键盘与鼠标电量，每 60 秒自动刷新，点「刷新」立即读取；切换到电量页时也会读取，未提供电量信息的设备会标注「未提供电量」。": [
+  "The Battery page shows the level of the connected keyboard and mouse and refreshes every 60 seconds. Tap Refresh to read immediately; switching to the page also reads. Devices that do not report a level are marked \"Battery not available\".",
+  "電量頁顯示目前連接的鍵盤與滑鼠電量，每 60 秒自動重新整理，點「重新整理」立即讀取；切換到電量頁時也會讀取，未提供電量資訊的裝置會標示「未提供電量」。"
+ ],
+ "读取 2.4G 无线设备时会等键鼠短暂空闲后查询，可能需要几秒；结果会缓存 30 秒，自动刷新仅在面板展开且电量页可见时进行。": [
+  "2.4G wireless devices are queried after a short idle pause and may take a few seconds; results are cached for 30 seconds. Auto refresh runs only while the panel is open and the Battery tab is visible.",
+  "讀取 2.4G 無線裝置時會等鍵鼠短暫閒置後查詢，可能需要幾秒；結果會快取 30 秒，自動重新整理僅在面板展開且電量頁可見時進行。"
  ],
  "点「新建」立即生成一张空白速记并开始输入，停手约半秒自动保存；回车结束编辑，Ctrl+Enter 另起一段，Shift+Enter 只换行。": [
   "Tap New to create a blank memo and start typing; it saves about half a second after you stop. Enter ends editing, Ctrl+Enter starts a new paragraph and Shift+Enter only breaks the line.",

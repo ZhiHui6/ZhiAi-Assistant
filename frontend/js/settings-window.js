@@ -47,6 +47,15 @@ const launchNamesEl = document.getElementById('setLaunchNames');
 const showLaunchEl = document.getElementById('setShowLaunch');
 const usageAutoMasterEl = document.getElementById('usageAutoMaster');
 const memoLimitEl = document.getElementById('setMemoLimit');
+const memoPreviewEl = document.getElementById('setMemoPreview');
+const todoScopeEl = document.getElementById('setTodoScope');
+const todoNoteEl = document.getElementById('setTodoNote');
+const todoRemindEl = document.getElementById('setTodoRemind');
+const updateIntervalEl = document.getElementById('setUpdateInterval');
+const updateAutoDownloadEl = document.getElementById('setUpdateAutoDownload');
+const updateAutoInstallEl = document.getElementById('setUpdateAutoInstall');
+const updateAutoDownloadStateEl = document.getElementById('updateAutoDownloadState');
+const updateAutoInstallStateEl = document.getElementById('updateAutoInstallState');
 const usagePlatformToggles = [
   { id: 'qoder', el: document.getElementById('setUsageQoder') },
   { id: 'workbuddy', el: document.getElementById('setUsageWorkBuddy') },
@@ -55,7 +64,6 @@ const usagePlatformToggles = [
 const switchEls = Array.from(document.querySelectorAll('#pageSettings .switch'));
 const stateEls = switchEls.map((input) => document.getElementById(`${input.id}State`));
 const statusEl = document.getElementById('sStatus');
-const titleEl = document.getElementById('sTitle');
 const widthReset = document.getElementById('setWidthReset');
 const opacityReset = document.getElementById('setOpacityReset');
 const peekReset = document.getElementById('setPeekReset');
@@ -68,17 +76,18 @@ const navSections = navItems
 const pages = {
   settings: document.getElementById('pageSettings'),
   help: document.getElementById('pageHelp'),
+  update: document.getElementById('pageUpdate'),
   about: document.getElementById('pageAbout'),
 };
 const aboutMetaEl = document.getElementById('aboutMeta');
 const aboutVersionEl = document.getElementById('aboutVersion');
 const checkUpdateBtn = document.getElementById('checkUpdate');
+const viewNotesBtn = document.getElementById('viewUpdateNotes');
 const autoUpdateEl = document.getElementById('autoUpdate');
 const updateStatusEl = document.getElementById('updateStatus');
 const updateDetailEl = document.getElementById('updateDetail');
 const updateLatestEl = document.getElementById('updateLatest');
 const updateDateEl = document.getElementById('updateDate');
-const updateNotesEl = document.getElementById('updateNotes');
 const installUpdateBtn = document.getElementById('installUpdate');
 const openReleaseBtn = document.getElementById('openRelease');
 const updateConfirmEl = document.getElementById('updateConfirm');
@@ -248,6 +257,17 @@ function paintSwitchStates() {
   });
 }
 
+function syncUpdateSwitchStates() {
+  if (updateAutoDownloadStateEl) {
+    updateAutoDownloadStateEl.textContent = updateAutoDownloadEl.checked ? t('开') : t('关');
+    updateAutoDownloadStateEl.classList.toggle('on', updateAutoDownloadEl.checked);
+  }
+  if (updateAutoInstallStateEl) {
+    updateAutoInstallStateEl.textContent = updateAutoInstallEl.checked ? t('开') : t('关');
+    updateAutoInstallStateEl.classList.toggle('on', updateAutoInstallEl.checked);
+  }
+}
+
 function fitWindow() {
   App.fitSettingsWindow(0).catch(() => {});
 }
@@ -295,6 +315,13 @@ function collect() {
     hideLaunch: !showLaunchEl.checked,
     hiddenUsagePlatforms: usagePlatformToggles.filter((item) => !item.el.checked).map((item) => item.id),
     memoAttachmentLimit: Number(memoLimitEl.value),
+    hideMemoPreview: !memoPreviewEl.checked,
+    todoDefaultScope: todoScopeEl.value,
+    todoShowNote: todoNoteEl.checked,
+    todoReminders: todoRemindEl.checked,
+    updateIntervalHours: Number(updateIntervalEl.value),
+    updateAutoDownload: updateAutoDownloadEl.checked,
+    updateAutoInstall: updateAutoInstallEl.checked,
     language: languageEl.value,
   };
 }
@@ -780,12 +807,21 @@ function fillControls(s) {
     item.el.checked = !hiddenUsage.has(item.id);
   });
   memoLimitEl.value = String(s.memoAttachmentLimit ?? 200);
+  memoPreviewEl.checked = !s.hideMemoPreview;
+  todoScopeEl.value = s.todoDefaultScope || 'today';
+  todoNoteEl.checked = s.todoShowNote !== false;
+  todoRemindEl.checked = s.todoReminders !== false;
+  updateIntervalEl.value = String(s.updateIntervalHours ?? 6);
+  updateAutoDownloadEl.checked = !!s.updateAutoDownload;
+  updateAutoInstallEl.checked = !!s.updateAutoInstall;
+  syncUpdateSwitchStates();
   monitorEl.value = String(s.targetMonitor ?? -1);
   refreshSelect(edgeEl);
   refreshSelect(languageEl);
   refreshSelect(monitorEl);
   refreshSelect(ringEffectEl);
   refreshSelect(memoLimitEl);
+  refreshSelect(todoScopeEl);
   paintSwitchStates();
   syncOutputs();
 }
@@ -823,6 +859,16 @@ launchNamesEl.addEventListener('change', commitNow);
 showLaunchEl.addEventListener('change', commitNow);
 usagePlatformToggles.forEach((item) => item.el.addEventListener('change', commitNow));
 memoLimitEl.addEventListener('change', commitNow);
+memoPreviewEl.addEventListener('change', commitNow);
+updateIntervalEl.addEventListener('change', commitNow);
+updateAutoDownloadEl.addEventListener('change', () => {
+  syncUpdateSwitchStates();
+  commitNow();
+});
+updateAutoInstallEl.addEventListener('change', () => {
+  syncUpdateSwitchStates();
+  commitNow();
+});
 monitorEl.addEventListener('change', commitNow);
 autostartEl.addEventListener('change', commitNow);
 hotkeyEl.addEventListener('change', commitNow);
@@ -1016,38 +1062,39 @@ function showUpdateSummary(info) {
   if (!info.canInstall) updateStatusEl.textContent += t(' · 可前往发布页手动下载');
   updateLatestEl.textContent = tp('最新版本 v{v}', { v: info.latest });
   updateDateEl.textContent = info.publishedAt || '';
-  updateNotesEl.textContent = info.notes || t('该版本没有提供更新说明。');
   updateDetailEl.hidden = false;
+  viewNotesBtn.hidden = false;
   installUpdateBtn.hidden = !info.canInstall;
 }
 
-async function loadAbout() {
-  if (!aboutLoaded) {
-    try {
-      const info = await App.aboutInfo();
-      aboutLoaded = true;
-      links = {
-        project: info.projectUrl || '',
-        releases: info.releasesUrl || '',
-        issues: info.issuesUrl || '',
-      };
-      aboutVersionEl.textContent = 'v' + info.version;
-      aboutMetaEl.textContent = `v${info.version} · ${info.arch}`;
-    } catch (err) {
-      aboutVersionEl.textContent = '—';
-      aboutMetaEl.textContent = t('版本信息不可用');
-      updateStatusEl.textContent = t('无法读取版本信息');
-    }
+async function loadAboutInfo() {
+  if (aboutLoaded) return;
+  try {
+    const info = await App.aboutInfo();
+    aboutLoaded = true;
+    links = {
+      project: info.projectUrl || '',
+      releases: info.releasesUrl || '',
+      issues: info.issuesUrl || '',
+    };
+    aboutVersionEl.textContent = 'v' + info.version;
+    aboutMetaEl.textContent = `v${info.version} · ${info.arch}`;
+  } catch (err) {
+    aboutVersionEl.textContent = '—';
+    aboutMetaEl.textContent = t('版本信息不可用');
+    updateStatusEl.textContent = t('无法读取版本信息');
   }
+}
+
+async function loadAbout() {
+  await loadAboutInfo();
+}
+
+async function loadUpdate() {
+  await loadAboutInfo();
   autoUpdateEl.checked = await App.getAutoUpdateCheck().catch(() => true);
   const notice = await App.updateNotice().catch(() => null);
   if (notice) showUpdateSummary(notice);
-}
-
-function syncTitle() {
-  if (!titleEl) return;
-  const active = pageButtons.find((item) => item.classList.contains('active'));
-  titleEl.textContent = active ? active.textContent.trim() : t('设置');
 }
 
 function switchPage(name) {
@@ -1059,8 +1106,8 @@ function switchPage(name) {
     pages[key].hidden = key !== name;
   });
   document.querySelector('.win-body').scrollTop = 0;
-  syncTitle();
   if (name === 'about') loadAbout();
+  else if (name === 'update') loadUpdate();
 }
 
 async function checkUpdate() {
@@ -1074,13 +1121,14 @@ async function checkUpdate() {
     latestInfo = info;
     if (!info.hasUpdate) {
       updateStatusEl.textContent = tp('已是最新版本（v{v}）', { v: info.current });
+      viewNotesBtn.hidden = true;
       return;
     }
     updateStatusEl.textContent = tp('发现新版本 v{v}', { v: info.latest });
     updateLatestEl.textContent = tp('最新版本 v{v}', { v: info.latest });
     updateDateEl.textContent = info.publishedAt || '';
-    updateNotesEl.textContent = info.notes || t('该版本没有提供更新说明。');
     updateDetailEl.hidden = false;
+    viewNotesBtn.hidden = false;
     installUpdateBtn.hidden = !info.canInstall;
     if (!info.canInstall) {
       updateStatusEl.textContent += t(' · 发布包未提供校验文件，请前往发布页下载');
@@ -1089,6 +1137,17 @@ async function checkUpdate() {
     updateStatusEl.textContent = friendlyError(err);
   } finally {
     checkUpdateBtn.disabled = false;
+  }
+}
+
+async function openUpdateNotes() {
+  viewNotesBtn.disabled = true;
+  try {
+    await App.openNotesWindow();
+  } catch (err) {
+    updateStatusEl.textContent = friendlyError(err);
+  } finally {
+    viewNotesBtn.disabled = false;
   }
 }
 
@@ -1109,7 +1168,7 @@ async function installUpdate() {
   }
 }
 
-[edgeEl, languageEl, monitorEl, dataDirModeEl, ringEffectEl, memoLimitEl].forEach(enhanceSelect);
+[edgeEl, languageEl, monitorEl, dataDirModeEl, ringEffectEl, memoLimitEl, updateIntervalEl, todoScopeEl].forEach(enhanceSelect);
 
 function setActiveNav(id) {
   navItems.forEach((item) => item.classList.toggle('active', item.dataset.target === id));
@@ -1146,6 +1205,7 @@ winBody.addEventListener('scroll', () => {
 });
 
 checkUpdateBtn.addEventListener('click', checkUpdate);
+viewNotesBtn.addEventListener('click', openUpdateNotes);
 autoUpdateEl.addEventListener('change', () => {
   App.setAutoUpdateCheck(autoUpdateEl.checked).catch(() => {});
 });
@@ -1189,14 +1249,12 @@ onLocaleChange(() => {
   paintSwitchStates();
   renderDataDir();
   renderMonitors();
-  syncTitle();
   if (!backupModal.hidden) renderBackupModal();
   if (latestInfo && !updateDetailEl.hidden) showUpdateSummary(latestInfo);
 });
 
 init()
   .then(() => {
-    syncTitle();
     fitWindow();
     return App.startPage().catch(() => '');
   })

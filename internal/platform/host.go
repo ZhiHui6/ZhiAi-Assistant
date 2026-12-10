@@ -630,3 +630,14 @@ func FocusExistingSettingsWindow() bool {
 	win32.SetForegroundWindow(hwnd)
 	return true
 }
+
+func FocusExistingNotesWindow() bool {
+	hwnd := win32.FindWindow(win32.UTF16("ZhiAi-Assistant-UpdateNotes"), nil)
+	if hwnd == 0 {
+		return false
+	}
+	win32.ShowWindow(hwnd, win32.SW_RESTORE)
+	win32.BringWindowToTop(hwnd)
+	win32.SetForegroundWindow(hwnd)
+	return true
+}

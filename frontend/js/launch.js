@@ -32,6 +32,9 @@ export function createLaunch() {
   const iconCache = new Map();
   let state = { categories: [], items: [] };
   let activeCategory = loadActive();
+  let draggedId = '';
+  let suppressClickUntil = 0;
+  let dropLine = null;
 
   async function load() {
     try {
@@ -189,6 +192,96 @@ export function createLaunch() {
     return state.items.filter((item) => item.categoryId === activeCategory);
   }
 
+  function liveNodes() {
+    return [...listEl.querySelectorAll('.shelf-item')].filter((node) => node.dataset.itemId !== draggedId);
+  }
+
+  function hideDropLine() {
+    if (dropLine) dropLine.style.display = 'none';
+  }
+
+  function showDropLine(index) {
+    const nodes = liveNodes();
+    if (!nodes.length) return;
+    if (!dropLine) {
+      dropLine = el('div', 'shelf-drop-line');
+      document.body.appendChild(dropLine);
+    }
+    dropLine.style.display = 'block';
+    dropLine.style.width = '2px';
+    if (index < nodes.length) {
+      const rect = nodes[index].getBoundingClientRect();
+      dropLine.style.left = rect.left - 4 + 'px';
+      dropLine.style.top = rect.top + 2 + 'px';
+      dropLine.style.height = rect.height - 4 + 'px';
+    } else {
+      const rect = nodes[nodes.length - 1].getBoundingClientRect();
+      dropLine.style.left = rect.right + 2 + 'px';
+      dropLine.style.top = rect.top + 2 + 'px';
+      dropLine.style.height = rect.height - 4 + 'px';
+    }
+  }
+
+  function dropIndexAt(x, y) {
+    const nodes = liveNodes();
+    if (!nodes.length) return 0;
+    const cols = [];
+    nodes.forEach((node) => {
+      const rect = node.getBoundingClientRect();
+      let col = cols.find((c) => Math.abs(c.left - rect.left) < 2);
+      if (!col) {
+        col = { left: rect.left, width: rect.width, cells: [] };
+        cols.push(col);
+      }
+      col.cells.push(rect);
+    });
+    cols.sort((a, b) => a.left - b.left);
+    cols.forEach((col) => col.cells.sort((a, b) => a.top - b.top));
+    let index = 0;
+    for (const col of cols) {
+      if (x < col.left + col.width / 2) {
+        if (col.cells.length <= 1) return index;
+        let rows = 0;
+        col.cells.forEach((rect) => {
+          if (y >= rect.top + rect.height / 2) rows += 1;
+        });
+        return index + rows;
+      }
+      index += col.cells.length;
+    }
+    return index;
+  }
+
+  listEl.addEventListener('dragover', (e) => {
+    if (!draggedId) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    showDropLine(dropIndexAt(e.clientX, e.clientY));
+  });
+
+  listEl.addEventListener('dragleave', (e) => {
+    if (!draggedId) return;
+    if (e.relatedTarget && listEl.contains(e.relatedTarget)) return;
+    hideDropLine();
+  });
+
+  listEl.addEventListener('drop', async (e) => {
+    if (!draggedId) return;
+    e.preventDefault();
+    const id = draggedId;
+    const index = dropIndexAt(e.clientX, e.clientY);
+    draggedId = '';
+    suppressClickUntil = Date.now() + 500;
+    hideDropLine();
+    listEl.querySelectorAll('.dragging').forEach((node) => node.classList.remove('dragging'));
+    try {
+      await Launch.reorder(id, index);
+      await load();
+    } catch (err) {
+      toast(errText(err));
+    }
+  });
+
   function render() {
     hideTip();
     listEl.innerHTML = '';
@@ -207,6 +300,7 @@ export function createLaunch() {
 
     const iconEl = el('img', 'shelf-icon');
     iconEl.dataset.path = item.path;
+    iconEl.draggable = false;
     const cached = iconCache.get(item.path.toLowerCase());
     if (cached) iconEl.src = cached;
     iconEl.addEventListener('error', () => {
@@ -226,12 +320,34 @@ export function createLaunch() {
     node.addEventListener('mouseleave', hideTip);
 
     node.addEventListener('click', async () => {
+      if (Date.now() < suppressClickUntil) return;
       hideTip();
       try {
         await Launch.launch(item.id);
       } catch (err) {
         toast(t('无法启动：') + errText(err));
       }
+    });
+
+    node.draggable = true;
+    node.addEventListener('dragstart', (e) => {
+      draggedId = item.id;
+      suppressClickUntil = Date.now() + 500;
+      node.classList.add('dragging');
+      hideTip();
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        try {
+          e.dataTransfer.setData('text/plain', item.id);
+        } catch (err) {}
+      }
+      hideDropLine();
+    });
+    node.addEventListener('dragend', () => {
+      node.classList.remove('dragging');
+      draggedId = '';
+      suppressClickUntil = Math.max(suppressClickUntil, Date.now() + 150);
+      hideDropLine();
     });
 
     node.addEventListener('contextmenu', (e) => {

@@ -94,6 +94,9 @@ func (a *App) Mode() string {
 	if a.settingsOnly {
 		return "settings"
 	}
+	if a.notesOnly {
+		return "notes"
+	}
 	return "sidebar"
 }
 

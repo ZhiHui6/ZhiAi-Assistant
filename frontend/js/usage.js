@@ -469,7 +469,10 @@ export function createUsage() {
     const logo = el('div', 'usage-logo', platform.letter);
     const title = el('div', 'usage-title');
     const nameRow = el('div', 'usage-name');
-    nameRow.appendChild(el('span', 'usage-platform', platform.name));
+    const platformName = el('span', 'usage-platform', platform.name);
+    platformName.title = t('打开客户端');
+    platformName.addEventListener('click', () => openClient(platform));
+    nameRow.appendChild(platformName);
     nameRow.appendChild(el('span', 'usage-source', '[' + sourceLabel(st) + ']'));
     title.appendChild(nameRow);
     if (snap.account) {
@@ -541,10 +544,12 @@ export function createUsage() {
       if (snap.plan) meta.appendChild(el('span', '', snap.plan));
       if (snap.resetAt) meta.appendChild(el('span', '', t('重置 ') + dateOnly(snap.resetAt)));
       card.appendChild(meta);
-    } else {
-      if (st.authState === 'ok') {
-        card.appendChild(el('div', 'usage-empty', authMessage(st)));
-      }
+    } else if (st.authState === 'ok') {
+      card.appendChild(el('div', 'usage-empty', authMessage(st)));
+    }
+
+    // 只要有缓存数据但登录态失效（加密/过期/未登录），也要露出重新登录入口，避免卡死。
+    if (total === 0 || st.authState !== 'ok') {
       const actions = el('div', 'usage-actions');
       const loginBtn = el('button', 'btn sm primary', t('浏览器登录'));
       loginBtn.addEventListener('click', () =>

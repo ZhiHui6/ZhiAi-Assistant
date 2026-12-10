@@ -71,8 +71,10 @@ type App struct {
 	thumbsSvc   *Thumbs
 	usageMgr    *usage.Manager
 	usageSvc    *Usage
+	batterySvc  *Battery
 
 	settingsOnly     bool
+	notesOnly        bool
 	resetting        bool
 	resetBusy        bool
 	locationBusy     bool
@@ -81,11 +83,14 @@ type App struct {
 	fitWidth         int
 	fitHeight        int
 	settingsShowOnce sync.Once
+	notesShowOnce    sync.Once
 
 	mu        sync.Mutex
 	quitting  bool
 	tickCount int
 	lastTip   string
+
+	lastTodoCheck time.Time
 
 	updateMu           sync.Mutex
 	pendingUpdate      *UpdateInfo
@@ -169,6 +174,7 @@ func NewApp() (*App, error) {
 	a.usageSvc = NewUsage(usageMgr, func(state model.UsageState) {
 		a.emit("usage:changed", state)
 	})
+	a.batterySvc = NewBattery()
 	return a, nil
 }
 
@@ -191,6 +197,14 @@ func NewSettingsApp() (*App, error) {
 		return nil, err
 	}
 	return &App{settingsDoc: doc, settingsOnly: true}, nil
+}
+
+func NewNotesApp() (*App, error) {
+	doc, err := store.Open("settings.json", 1, model.DefaultSettings())
+	if err != nil {
+		return nil, err
+	}
+	return &App{settingsDoc: doc, notesOnly: true}, nil
 }
 
 func (a *App) quitRuntime() {
@@ -250,8 +264,14 @@ func (a *App) migrateSettingsKeys() {
 	if err := json.Unmarshal(raw, &legacy); err != nil {
 		return
 	}
+	var keys struct {
+		Data map[string]json.RawMessage `json:"data"`
+	}
+	_ = json.Unmarshal(raw, &keys)
+	_, hasReminders := keys.Data["todoReminders"]
 	d := legacy.Data
-	if d.AppColumns == nil && d.AppRows == nil && d.AppIconSize == nil && d.HideAppNames == nil && d.HideApps == nil {
+	needLegacy := d.AppColumns != nil || d.AppRows != nil || d.AppIconSize != nil || d.HideAppNames != nil || d.HideApps != nil
+	if !needLegacy && hasReminders {
 		return
 	}
 	a.settingsDoc.Update(func(s *model.Settings) {
@@ -269,6 +289,9 @@ func (a *App) migrateSettingsKeys() {
 		}
 		if d.HideApps != nil {
 			s.HideLaunch = *d.HideApps
+		}
+		if !hasReminders {
+			s.TodoReminders = true
 		}
 	})
 }
@@ -353,6 +376,9 @@ func normalizeSettings(s model.Settings) model.Settings {
 	}
 	s.HiddenUsagePlatforms = normalizeHiddenPlatforms(s.HiddenUsagePlatforms)
 	s.MemoAttachmentLimit = normalizeMemoLimit(s.MemoAttachmentLimit)
+	if s.UpdateIntervalHours < 1 || s.UpdateIntervalHours > 24 {
+		s.UpdateIntervalHours = 6
+	}
 	if s.ShelfView != "list" {
 		s.ShelfView = "grid"
 	}
@@ -390,6 +416,7 @@ func (a *App) Timers() *Timers        { return a.timersSvc }
 func (a *App) Icons() *Icons          { return a.iconsSvc }
 func (a *App) Thumbs() *Thumbs        { return a.thumbsSvc }
 func (a *App) Usage() *Usage          { return a.usageSvc }
+func (a *App) Battery() *Battery      { return a.batterySvc }
 func (a *App) WindowService() *Window { return a.window }
 
 func (a *App) RevealWindow() {
@@ -482,6 +509,9 @@ func (a *App) Startup(ctx context.Context) {
 		a.CenterSettingsWindow()
 		time.AfterFunc(2*time.Second, a.showSettingsWindow)
 		go a.watchSettingsNav()
+		return
+	}
+	if a.notesOnly {
 		return
 	}
 
@@ -596,7 +626,22 @@ func (a *App) onTick(now time.Time) bool {
 	if a.usageSvc != nil {
 		a.usageSvc.Tick(now)
 	}
+	if a.todosSvc != nil && now.Sub(a.lastTodoCheck) >= 30*time.Second {
+		a.lastTodoCheck = now
+		a.checkTodos(now)
+	}
 	return anim
+}
+
+func (a *App) checkTodos(now time.Time) {
+	settings := a.GetSettings()
+	due := a.todosSvc.DueReminders()
+	if len(due) > 0 && settings.TodoReminders {
+		if err := platform.PlayTimerSound(settings.AlarmSound); err != nil {
+			platform.MessageBeep()
+		}
+		a.emit("todo:remind", due)
+	}
 }
 
 func (a *App) onTimerFired(kind, label string) {
@@ -701,6 +746,9 @@ func (a *App) GetSettings() model.Settings {
 	}
 	s.Background = normalizeBackground(s.Background)
 	s.MemoAttachmentLimit = normalizeMemoLimit(s.MemoAttachmentLimit)
+	if s.UpdateIntervalHours < 1 || s.UpdateIntervalHours > 24 {
+		s.UpdateIntervalHours = 6
+	}
 	if s.MaxAlarms < 1 || s.MaxAlarms > 8 {
 		s.MaxAlarms = 8
 	}

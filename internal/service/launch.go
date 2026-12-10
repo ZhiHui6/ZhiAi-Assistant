@@ -29,6 +29,8 @@ func (s *Launch) Rename(itemID, name string) error { return s.mgr.Rename(itemID,
 
 func (s *Launch) Move(itemID, categoryID string) error { return s.mgr.Move(itemID, categoryID) }
 
+func (s *Launch) Reorder(itemID string, toIndex int) error { return s.mgr.Reorder(itemID, toIndex) }
+
 func (s *Launch) AddCategory(name string) (model.LaunchCategory, error) {
 	return s.mgr.AddCategory(name)
 }

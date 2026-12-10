@@ -1,4 +1,5 @@
 import { Memos, debounce, el, fmtSize, openContextMenu, relTime, svgIcon, toast } from './api.js';
+import { pref } from './prefs.js';
 import { onLocaleChange, t, tp } from './strings.js';
 import { setTipPreview, hideTip } from './tooltip.js';
 
@@ -442,7 +443,7 @@ export function createMemos() {
     open.appendChild(el('span', 'memo-attach-name', att.name || t('附件')));
     if (att.kind !== 'link' && att.size) open.appendChild(el('span', 'memo-attach-size', fmtSize(att.size)));
     open.title = att.kind === 'link' ? att.url || att.name : att.name || '';
-    setTipPreview(open, () => attachmentPreview(att));
+    if (!pref('hideMemoPreview', false)) setTipPreview(open, () => attachmentPreview(att));
     open.addEventListener('click', (e) => {
       e.stopPropagation();
       openAttachment(ref.note, att);

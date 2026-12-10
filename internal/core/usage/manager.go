@@ -475,6 +475,29 @@ func (m *Manager) ReRead(id string) (model.UsageState, error) {
 		})
 		return m.List(), err
 	}
+	// 本地读取可能只提供部分凭据（如设备 id），此时回退使用浏览器登录保存的凭据补全，再请求用量。
+	if strings.TrimSpace(auth.Token) == "" {
+		if browserAuth, browserErr := m.browserAuth(id); browserErr == nil && strings.TrimSpace(browserAuth.Token) != "" {
+			if auth.DeviceID == "" {
+				auth.DeviceID = browserAuth.DeviceID
+			}
+			auth.Token = browserAuth.Token
+			auth.UserID = firstNonEmpty(auth.UserID, browserAuth.UserID)
+			auth.Name = browserAuth.Name
+			auth.Email = browserAuth.Email
+			auth.RefreshToken = browserAuth.RefreshToken
+			auth.ExpiresAt = browserAuth.ExpiresAt
+		}
+	}
+	if strings.TrimSpace(auth.Token) == "" {
+		// 既无本地 token，也无浏览器凭据：明确提示走浏览器登录，而非误报登录过期。
+		m.update(id, func(st *model.UsagePlatformState) {
+			st.Source = SourceNone
+			st.AuthState = AuthMissing
+			st.LastError = i18n.T("请先使用浏览器登录获取凭据")
+		})
+		return m.List(), errors.New(i18n.T("请先使用浏览器登录获取凭据"))
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	snapshot, err := provider.Fetch(ctx, auth)

@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sys/windows/registry"
 	"zhi-ai-assistant/internal/core/model"
 	"zhi-ai-assistant/internal/i18n"
 )
@@ -47,7 +48,7 @@ var (
     add(v);
     try {
       var o = JSON.parse(v);
-      if (o && typeof o === 'object') { for (var k in o) { if (typeof o[k] === 'string') add(o[k]); } }
+      if (o && typeof o === 'object') { for (var k in o) { var c = o[k]; if (typeof c === 'string') add(c); else if (c && typeof c === 'object') scan(JSON.stringify(c)); } }
     } catch (e) {}
   };
   try { for (var i = 0; i < localStorage.length; i++) scan(localStorage.getItem(localStorage.key(i)) || ''); } catch (e) {}
@@ -87,9 +88,13 @@ func (m *Manager) StartBrowserLogin(platform string) (BrowserLoginStart, error) 
 	if !ok {
 		return BrowserLoginStart{}, errors.New(i18n.T("该平台暂不支持浏览器登录"))
 	}
-	exe, err := findBrowserExecutable()
-	if err != nil {
-		return BrowserLoginStart{}, err
+	exe, ok := findDefaultBrowser()
+	if !ok {
+		var err error
+		exe, err = findBrowserExecutable()
+		if err != nil {
+			return BrowserLoginStart{}, err
+		}
 	}
 	port, err := freePort()
 	if err != nil {
@@ -155,13 +160,17 @@ func (m *Manager) PollBrowserLogin(platform, loginID string) (BrowserLoginPoll, 
 	ctx, cancel := context.WithTimeout(context.Background(), browserLoginPollTimeout)
 	candidates, err := harvestTokens(ctx, session.debug, session.host)
 	cancel()
-	if err != nil || len(candidates) == 0 {
-		return BrowserLoginPoll{Error: "等待浏览器完成登录"}, nil
-	}
 
-	cred, snapshot, err := m.validateCandidates(platform, candidates)
-	if err != nil {
-		return BrowserLoginPoll{Error: "未能读取到可用的登录信息，请确认已完成登录"}, nil
+	var cred model.UsageCredential
+	var snapshot model.UsageSnapshot
+	if err != nil || cred.Token == "" {
+		if len(candidates) == 0 {
+			return BrowserLoginPoll{Error: "等待浏览器完成登录"}, nil
+		}
+		cred, snapshot, err = m.validateCandidates(platform, candidates)
+		if err != nil {
+			return BrowserLoginPoll{Error: "未能读取到可用的登录信息（" + err.Error() + "），请确认已完成登录"}, nil
+		}
 	}
 	if err := m.creds.Set(platform, cred); err != nil {
 		m.closeBrowserLogin(session)
@@ -241,6 +250,7 @@ func (m *Manager) validateCandidates(platform string, candidates []string) (mode
 	if provider == nil {
 		return model.UsageCredential{}, model.UsageSnapshot{}, errors.New(i18n.T("未知平台"))
 	}
+	var lastErr error
 	for _, token := range candidates {
 		ctx, cancel := context.WithTimeout(context.Background(), browserCandidateTimeout)
 		auth := Auth{Token: token, Source: SourceBrowser}
@@ -250,14 +260,31 @@ func (m *Manager) validateCandidates(platform string, candidates []string) (mode
 		snapshot, err := provider.Fetch(ctx, auth)
 		cancel()
 		if err != nil {
+			lastErr = err
 			continue
 		}
 		return model.UsageCredential{Token: token}, snapshot, nil
+	}
+	if lastErr != nil {
+		return model.UsageCredential{}, model.UsageSnapshot{}, lastErr
 	}
 	return model.UsageCredential{}, model.UsageSnapshot{}, errors.New(i18n.T("没有可用凭据"))
 }
 
 func harvestTokens(ctx context.Context, debugBase, host string) ([]string, error) {
+	value, err := cdpEvaluate(ctx, debugBase, host, tokenHarvestJS, false)
+	if err != nil {
+		return nil, err
+	}
+	var tokens []string
+	if err := json.Unmarshal(value, &tokens); err != nil {
+		return nil, err
+	}
+	return tokens, nil
+}
+
+// cdpEvaluate 在登录页面上执行 JS，返回求值结果（returnByValue）。
+func cdpEvaluate(ctx context.Context, debugBase, host, expression string, awaitPromise bool) (json.RawMessage, error) {
 	wsURL, err := pageWebSocketURL(ctx, debugBase, host)
 	if err != nil {
 		return nil, err
@@ -268,15 +295,19 @@ func harvestTokens(ctx context.Context, debugBase, host string) ([]string, error
 		return nil, err
 	}
 	defer conn.Close()
-	_ = conn.SetReadDeadline(time.Now().Add(6 * time.Second))
+	_ = conn.SetReadDeadline(time.Now().Add(8 * time.Second))
 
+	params := map[string]any{
+		"expression":    expression,
+		"returnByValue": true,
+	}
+	if awaitPromise {
+		params["awaitPromise"] = true
+	}
 	request := map[string]any{
 		"id":     1,
 		"method": "Runtime.evaluate",
-		"params": map[string]any{
-			"expression":    tokenHarvestJS,
-			"returnByValue": true,
-		},
+		"params": params,
 	}
 	if err := conn.WriteJSON(request); err != nil {
 		return nil, err
@@ -290,7 +321,7 @@ func harvestTokens(ctx context.Context, debugBase, host string) ([]string, error
 			ID     int `json:"id"`
 			Result struct {
 				Result struct {
-					Value []string `json:"value"`
+					Value json.RawMessage `json:"value"`
 				} `json:"result"`
 			} `json:"result"`
 		}
@@ -360,20 +391,98 @@ func freePort() (int, error) {
 	return listener.Addr().(*net.TCPAddr).Port, nil
 }
 
+// findDefaultBrowser 返回系统默认浏览器的可执行文件路径。
+// 通过注册表 http UserChoice 的 ProgId 解析 shell\open\command 得到。
+func findDefaultBrowser() (string, bool) {
+	key, err := registry.OpenKey(registry.CURRENT_USER,
+		`Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice`,
+		registry.READ)
+	if err != nil {
+		return "", false
+	}
+	progID, _, err := key.GetStringValue("ProgId")
+	key.Close()
+	if err != nil || progID == "" {
+		return "", false
+	}
+	// HKCR 为合并视图，部分机器读取不可靠；分别尝试 HKLM 与 HKCU 的 Classes。
+	for _, root := range []registry.Key{registry.LOCAL_MACHINE, registry.CURRENT_USER} {
+		openKey, err := registry.OpenKey(root, `SOFTWARE\Classes\`+progID+`\shell\open\command`, registry.READ)
+		if err != nil {
+			continue
+		}
+		command, _, err := openKey.GetStringValue("")
+		openKey.Close()
+		if err != nil || command == "" {
+			continue
+		}
+		path := parseCommandPath(command)
+		if path == "" {
+			continue
+		}
+		if info, statErr := os.Stat(path); statErr == nil && !info.IsDir() {
+			return path, true
+		}
+	}
+	return "", false
+}
+
+// parseCommandPath 从 `"C:\...\browser.exe" "%1"` 这类命令串中提取可执行文件路径。
+func parseCommandPath(command string) string {
+	command = strings.TrimSpace(command)
+	if strings.HasPrefix(command, `"`) {
+		if end := strings.Index(command[1:], `"`); end > 0 {
+			return command[1 : 1+end]
+		}
+	}
+	if idx := strings.IndexAny(command, " "); idx > 0 {
+		return command[:idx]
+	}
+	return command
+}
+
 func findBrowserExecutable() (string, error) {
-	candidates := []string{}
+	// 固定候选：兼容 ProgramFiles(x86) 环境变量取值与实际安装目录不一致的情况
+	// （部分机器该变量缺少空格，导致拼出的路径不存在）。
+	fixed := []string{
+		`C:\Program Files\Microsoft\Edge\Application\msedge.exe`,
+		`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`,
+		`C:\Program Files\Google\Chrome\Application\chrome.exe`,
+		`C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`,
+	}
+	browsers := []string{}
 	for _, root := range []string{os.Getenv("ProgramFiles"), os.Getenv("ProgramFiles(x86)"), os.Getenv("LOCALAPPDATA")} {
 		if root == "" {
 			continue
 		}
-		candidates = append(candidates,
+		browsers = append(browsers,
 			filepath.Join(root, "Microsoft", "Edge", "Application", "msedge.exe"),
 			filepath.Join(root, "Google", "Chrome", "Application", "chrome.exe"),
 		)
 	}
+	candidates := append(fixed, browsers...)
+
 	for _, path := range candidates {
 		if info, err := os.Stat(path); err == nil && !info.IsDir() {
 			return path, nil
+		}
+	}
+	// 兜底：Application 目录下存在版本子目录（如 154.0.4258.53），
+	// 版本号随更新变化，直接扫描其内部的 msedge.exe / chrome.exe。
+	for _, dir := range candidates {
+		appDir := filepath.Dir(dir)
+		entries, err := os.ReadDir(appDir)
+		if err != nil {
+			continue
+		}
+		for _, entry := range entries {
+			if !entry.IsDir() {
+				continue
+			}
+			child := filepath.Join(appDir, entry.Name(), filepath.Base(dir))
+			if info, err := os.Stat(child); err == nil && !info.IsDir() {
+				return child, nil
+			}
 		}
 	}
 	return "", errors.New(i18n.T("未找到可用的浏览器，请先安装 Edge 或 Chrome"))

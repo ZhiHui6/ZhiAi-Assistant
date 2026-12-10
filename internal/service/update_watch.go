@@ -3,8 +3,11 @@ package service
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"zhi-ai-assistant/internal/buildinfo"
@@ -20,6 +23,7 @@ type updateCacheState struct {
 	Notes       string `json:"notes,omitempty"`
 	PublishedAt string `json:"publishedAt,omitempty"`
 	CanInstall  bool   `json:"canInstall,omitempty"`
+	Downloaded  string `json:"downloaded,omitempty"`
 }
 
 type settingsNavRequest struct {
@@ -154,11 +158,14 @@ func (a *App) startUpdateWatch() {
 	a.updateMu.Unlock()
 	go func() {
 		time.Sleep(15 * time.Second)
-		a.updateWatchTick()
-		ticker := time.NewTicker(6 * time.Hour)
-		defer ticker.Stop()
-		for range ticker.C {
+		for {
 			a.updateWatchTick()
+			s := a.GetSettings()
+			interval := time.Duration(s.UpdateIntervalHours) * time.Hour
+			if interval < time.Hour {
+				interval = 6 * time.Hour
+			}
+			time.Sleep(interval)
 		}
 	}()
 }
@@ -167,12 +174,11 @@ func (a *App) updateWatchTick() {
 	if !a.GetAutoUpdateCheck() {
 		return
 	}
-	if notice := a.UpdateNotice(); notice != nil {
-		a.publishUpdate(notice)
-		return
-	}
 	info, err := a.CheckUpdate()
-	if err != nil || !info.HasUpdate {
+	if err != nil {
+		if notice := a.UpdateNotice(); notice != nil {
+			a.publishUpdate(notice)
+		}
 		return
 	}
 	state := readUpdateCache()
@@ -185,7 +191,131 @@ func (a *App) updateWatchTick() {
 	if normalizeVersion(state.Dismissed) == normalizeVersion(info.Latest) {
 		return
 	}
-	a.publishUpdate(&info)
+	if info.HasUpdate {
+		a.publishUpdate(&info)
+	}
+	if info.HasUpdate && info.CanInstall {
+		settings := a.GetSettings()
+		switch {
+		case settings.UpdateAutoInstall:
+			go a.autoInstallUpdate(info)
+		case settings.UpdateAutoDownload:
+			go a.autoDownloadUpdate(info)
+		}
+	}
+}
+
+func updateDownloadPath(version string) string {
+	name := buildinfo.AppSlug + "-" + version + "-" + buildinfo.Arch() + ".exe"
+	return filepath.Join(store.DataDir(), "cache", "update", name)
+}
+
+func markDownloaded(path string) {
+	state := readUpdateCache()
+	if state.Downloaded != path {
+		dir := filepath.Dir(path)
+		if entries, err := os.ReadDir(dir); err == nil {
+			for _, e := range entries {
+				if e.IsDir() {
+					continue
+				}
+				full := filepath.Join(dir, e.Name())
+				if full != path {
+					_ = os.Remove(full)
+				}
+			}
+		}
+	}
+	state.Downloaded = path
+	_ = writeUpdateCache(state)
+}
+
+func clearDownloaded() {
+	state := readUpdateCache()
+	if state.Downloaded != "" {
+		_ = os.Remove(state.Downloaded)
+	}
+	state.Downloaded = ""
+	_ = writeUpdateCache(state)
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	return out.Close()
+}
+
+func (a *App) autoDownloadUpdate(info UpdateInfo) {
+	path := updateDownloadPath(info.Latest)
+	if sum, err := fileSHA256(path); err == nil {
+		if want, werr := resolveChecksum(info); werr == nil && strings.EqualFold(sum, want) {
+			markDownloaded(path)
+			return
+		}
+	}
+	_ = os.MkdirAll(filepath.Dir(path), 0o755)
+	if err := downloadFile(info.DownloadURL, path); err != nil {
+		return
+	}
+	want, err := resolveChecksum(info)
+	if err != nil {
+		_ = os.Remove(path)
+		return
+	}
+	got, err := fileSHA256(path)
+	if err != nil || !strings.EqualFold(got, want) {
+		_ = os.Remove(path)
+		return
+	}
+	markDownloaded(path)
+}
+
+func (a *App) autoInstallUpdate(info UpdateInfo) {
+	path := updateDownloadPath(info.Latest)
+	if _, err := os.Stat(path); err != nil {
+		a.autoDownloadUpdate(info)
+		if _, err := os.Stat(path); err != nil {
+			return
+		}
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	exe, err = filepath.Abs(exe)
+	if err != nil {
+		return
+	}
+	tmp := exe + ".new"
+	_ = os.Remove(tmp)
+	if err := copyFile(path, tmp); err != nil {
+		return
+	}
+	want, err := resolveChecksum(info)
+	if err != nil {
+		_ = os.Remove(tmp)
+		return
+	}
+	got, err := fileSHA256(tmp)
+	if err != nil || !strings.EqualFold(got, want) {
+		_ = os.Remove(tmp)
+		return
+	}
+	cmd := exec.Command(exe, "--update-install")
+	if err := cmd.Start(); err != nil {
+		_ = os.Remove(tmp)
+	}
 }
 
 func writeSettingsNav(page string) error {
@@ -207,7 +337,7 @@ func (a *App) ShowSettingsPage(page string) error {
 		return errors.New(i18n.T("请在侧边栏中打开设置"))
 	}
 	switch page {
-	case "about", "help", "settings":
+	case "about", "help", "update", "settings":
 	default:
 		page = "settings"
 	}

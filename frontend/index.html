@@ -66,6 +66,8 @@
     <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11" rx="2"/><path d="M9.5 20h5M12 16v4"/></symbol>
     <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M7.3 6.5a7 7 0 1 0 9.4 0"/></symbol>
     <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="5"/><path d="M12 3.5v5"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="7" width="17" height="10" rx="2"/><path d="M20 10.5v3"/><rect x="5.5" y="9.5" width="9" height="5" rx="1" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-motion" viewBox="0 0 24 24"><path d="M3.5 12h4l2-5 3 10 2-5h6"/></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 9.5h16M8 3.5v4M16 3.5v4"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
@@ -78,6 +80,8 @@
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19h16M7 19v-6M12 19V8M17 19v-9"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.9"/><path d="M12 16.6h.01"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.6h.01"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h12l-3 4.5L18 13H6"/></symbol>
   </svg>
 
   <div class="panel ring-target" id="panel">
@@ -99,14 +103,6 @@
         </button>
       </div>
     </header>
-
-    <div class="update-bar" id="updateBar" hidden>
-      <span class="update-bar-text" id="updateBarText"></span>
-      <button class="link-btn" id="updateBarOpen">查看</button>
-      <button class="icon-btn sm" id="updateBarClose" aria-label="忽略此版本">
-        <svg class="icon"><use href="#i-close"/></svg>
-      </button>
-    </div>
 
     <section class="calendar" id="calendarCard">
       <div class="cal-head">
@@ -139,6 +135,7 @@
       <button class="tab" data-tab="timers">计时<span class="tab-dot" aria-hidden="true"></span></button>
       <button class="tab" data-tab="shutdown">关机</button>
       <button class="tab" data-tab="usage">用量</button>
+      <button class="tab" data-tab="battery">电量</button>
     </nav>
 
     <main class="views" id="views">
@@ -155,19 +152,100 @@
       </section>
 
       <section class="view" id="view-todos">
-        <div class="capture-row">
-          <input id="todoInput" placeholder="添加待办，回车确认" />
-          <button class="link-btn" id="todoAdd">添加</button>
+        <div class="todo-filter-bar">
+          <div class="search-row">
+            <svg class="icon dim"><use href="#i-search"/></svg>
+            <input id="todoSearch" placeholder="搜索标题或备注" />
+          </div>
+          <div class="sel todo-filter-sel">
+            <select id="todoPriorityFilter">
+              <option value="">全部优先级</option>
+              <option value="2">高优先级</option>
+              <option value="1">中优先级</option>
+              <option value="0">低优先级</option>
+            </select>
+          </div>
+          <button class="todo-add-btn" id="todoNewBtn" title="新建待办" aria-expanded="false">
+            <svg class="icon"><use href="#i-plus"/></svg>
+          </button>
+          <button class="todo-batch-toggle" id="todoBatchBtn" title="批量操作" aria-label="批量操作">
+            <svg class="icon"><use href="#i-select-all"/></svg>
+          </button>
         </div>
-        <div class="chips" id="todoScopes">
-          <button class="chip active" data-scope="today">今天<span class="chip-count"></span></button>
-          <button class="chip" data-scope="week">本周<span class="chip-count"></span></button>
-          <button class="chip" data-scope="overdue">逾期<span class="chip-count"></span></button>
-          <button class="chip" data-scope="open">未完成<span class="chip-count"></span></button>
-          <button class="chip" data-scope="done">已完成<span class="chip-count"></span></button>
-          <button class="chip ghost" id="dateChip" hidden></button>
+        <div class="todo-new" id="todoNewPanel" hidden>
+          <input class="todo-edit-input" id="todoNewTitle" placeholder="标题" />
+          <input class="todo-edit-input" id="todoNewNote" placeholder="备注" />
+          <div class="todo-new-row">
+            <span class="todo-new-label">优先级</span>
+            <div class="todo-new-chips" id="todoNewPrio">
+              <button type="button" class="tmenu-chip" data-p="0"><i class="prio p0"></i>低</button>
+              <button type="button" class="tmenu-chip" data-p="1"><i class="prio p1"></i>中</button>
+              <button type="button" class="tmenu-chip" data-p="2"><i class="prio p2"></i>高</button>
+            </div>
+          </div>
+          <div class="todo-new-row">
+            <span class="todo-new-label">日期</span>
+            <div class="todo-new-chips" id="todoNewDate">
+              <button type="button" class="tmenu-chip" data-days="0">今天</button>
+              <button type="button" class="tmenu-chip" data-days="1">明天</button>
+              <button type="button" class="tmenu-chip" data-days="2">后天</button>
+              <button type="button" class="tmenu-chip" data-nextmon="1">下周一</button>
+              <input type="date" class="todo-new-date" id="todoNewDateInput" title="日期" />
+              <input type="time" class="todo-new-date" id="todoNewTimeInput" title="到期时间" />
+            </div>
+          </div>
+          <div class="todo-new-half">
+            <select class="todo-edit-input" id="todoNewRepeat" title="重复">
+              <option value="">不重复</option>
+              <option value="daily">每天</option>
+              <option value="weekly">每周</option>
+              <option value="monthly">每月</option>
+              <option value="weekday">每个工作日</option>
+            </select>
+            <select class="todo-edit-input" id="todoNewRemind" title="提醒">
+              <option value="">不提醒</option>
+              <option value="0">准时提醒</option>
+              <option value="5">提前 5 分钟</option>
+              <option value="15">提前 15 分钟</option>
+              <option value="30">提前 30 分钟</option>
+              <option value="60">提前 1 小时</option>
+              <option value="1440">提前 1 天</option>
+            </select>
+          </div>
+          <div class="todo-new-sub">
+            <div class="todo-sub-items" id="todoNewSubList"></div>
+            <input class="todo-edit-input" id="todoNewSubInput" placeholder="添加子任务" />
+          </div>
+          <div class="todo-new-actions">
+            <button class="btn sm ghost" id="todoNewCancel">取消</button>
+            <button class="btn sm primary" id="todoNewSave">保存</button>
+          </div>
+        </div>
+        <div class="todo-batch" id="todoBatchBar" hidden>
+          <div class="todo-batch-row">
+            <button class="todo-batch-btn" data-batch="done">完成</button>
+            <button class="todo-batch-btn" data-batch="undone">取消</button>
+            <button class="todo-batch-btn danger" data-batch="delete">删除</button>
+            <span class="todo-batch-spacer"></span>
+            <span class="todo-batch-count" id="todoBatchCount"></span>
+            <button class="link-btn todo-batch-exit" id="todoBatchExit">退出</button>
+          </div>
+          <div class="todo-batch-row">
+            <input type="date" id="todoBatchDate" title="改期日期" />
+            <button class="todo-batch-btn" data-batch="due">改期</button>
+          </div>
+        </div>
+        <div class="todo-scopes-row">
+          <div class="chips" id="todoScopes">
+            <button class="chip active" data-scope="today">今天<span class="chip-count"></span></button>
+            <button class="chip" data-scope="week">本周<span class="chip-count"></span></button>
+            <button class="chip" data-scope="open">未完成<span class="chip-count"></span></button>
+            <button class="chip" data-scope="done">已完成<span class="chip-count"></span></button>
+            <button class="chip ghost" id="dateChip" hidden></button>
+          </div>
         </div>
         <div class="list" id="todoList"></div>
+        <div class="tmenu" id="todoCtxMenu" hidden></div>
       </section>
 
       <section class="view" id="view-shelf">
@@ -310,6 +388,24 @@
         <div class="list" id="usageList"></div>
       </section>
 
+      <section class="view" id="view-battery">
+        <div class="battery-summary">
+          <span class="battery-summary-icon"><svg class="icon" aria-hidden="true"><use href="#i-battery"/></svg></span>
+          <div class="battery-summary-text">
+            <div class="battery-summary-title">外设电量</div>
+          </div>
+          <div class="battery-summary-count" id="batteryCount"></div>
+        </div>
+        <div class="battery-toolbar">
+          <span class="hint" id="batteryHint">读取键盘与鼠标电量</span>
+          <button class="battery-refresh" id="batteryRefresh" title="立即刷新">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+            <span>立即刷新</span>
+          </button>
+        </div>
+        <div class="list" id="batteryList"></div>
+      </section>
+
     </main>
     </div>
 
@@ -344,7 +440,7 @@
   <div class="win ring-target">
     <div class="s-tabs">
       <img class="s-logo" src="app-icon.svg" alt="" />
-      <div class="s-title" id="sTitle"></div>
+      <div class="s-title" id="sTitle">设置</div>
       <span class="s-status" id="sStatus"></span>
       <button class="link-btn s-reset" id="restoreSettings">恢复默认</button>
       <button class="icon-btn sm s-close" id="sClose" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
@@ -356,6 +452,7 @@
           <button class="s-nav-item" data-target="groupAppearance"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-palette"/></svg>外观</button>
           <button class="s-nav-item" data-target="groupLaunch"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-launch"/></svg>快捷启动</button>
           <button class="s-nav-item" data-target="groupMemo"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-edit"/></svg>速记</button>
+          <button class="s-nav-item" data-target="groupTodos"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-check"/></svg>待办</button>
           <button class="s-nav-item" data-target="groupUsage"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-chart"/></svg>用量</button>
           <button class="s-nav-item" data-target="groupWindow"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-monitor"/></svg>窗口与启动</button>
           <button class="s-nav-item" data-target="groupClock"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-clock"/></svg>时钟与日历</button>
@@ -364,6 +461,7 @@
         </div>
         <div class="s-nav-sep"></div>
         <button class="s-nav-item s-nav-page" data-page="help"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-help"/></svg>帮助</button>
+        <button class="s-nav-item s-nav-page" data-page="update"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-download"/></svg>更新</button>
         <button class="s-nav-item s-nav-page" data-page="about"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-info"/></svg>关于</button>
       </nav>
       <div class="settings-col">
@@ -492,6 +590,38 @@
               </select>
             </span>
             <span class="s-cell-foot"><span class="s-cell-hint">超过上限的文件不会被添加；附件会复制到数据目录</span></span>
+          </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-eye"/></svg>附件悬停预览</span></span>
+            <span class="s-cell-ctrl"><output class="s-cell-state" id="memoPreviewState">开</output><input type="checkbox" id="setMemoPreview" class="switch" aria-label="附件悬停预览" checked /></span>
+            <span class="s-cell-foot"><span class="s-cell-hint">悬停附件时在文件名提示上方显示图片、文本或视频画面预览</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="s-sec" id="groupTodos">
+        <h3>待办</h3>
+        <div class="s-cells">
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-check"/></svg>默认视图</span></span>
+            <span class="s-cell-ctrl">
+              <select id="setTodoScope">
+                <option value="today">今天</option>
+                <option value="week">本周</option>
+                <option value="open">未完成</option>
+              </select>
+            </span>
+            <span class="s-cell-foot"><span class="s-cell-hint">打开待办页时优先显示的分类</span></span>
+          </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-file"/></svg>显示备注</span></span>
+            <span class="s-cell-ctrl"><output class="s-cell-state" id="todoNoteState">开</output><input type="checkbox" id="setTodoNote" class="switch" aria-label="显示备注" checked /></span>
+            <span class="s-cell-foot"><span class="s-cell-hint">在待办标题下方显示备注摘要</span></span>
+          </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-bell"/></svg>到期提醒</span></span>
+            <span class="s-cell-ctrl"><output class="s-cell-state" id="todoRemindState">开</output><input type="checkbox" id="setTodoRemind" class="switch" aria-label="到期提醒" checked /></span>
+            <span class="s-cell-foot"><span class="s-cell-hint">有待办到期时弹出提示并播放提示音</span></span>
           </div>
         </div>
       </section>
@@ -666,9 +796,9 @@
             <span class="help-icon"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></span>
             <div class="help-body">
               <h3>快速开始</h3>
-              <p>面板从上到下依次是日历、快捷启动和六个标签页：速记、待办、收纳、计时、关机、用量。功能区顺序固定，不能拖动调整。</p>
+              <p>面板从上到下依次是日历、快捷启动和七个标签页：速记、待办、收纳、计时、关机、用量、电量。功能区顺序固定，不能拖动调整。</p>
               <p>把文件、文件夹或程序快捷方式拖到面板上：落到快捷启动是添加程序，落到其它位置会切到收纳页并收藏起来；挂载常用文件夹请在收纳页点「+ 挂载」选择。</p>
-              <p>顶栏齿轮打开独立的设置窗口，设置、帮助与关于都在其中，改动会自动保存。</p>
+              <p>顶栏齿轮打开独立的设置窗口，设置、帮助、更新与关于都在其中，改动会自动保存。</p>
             </div>
           </section>
 
@@ -697,9 +827,12 @@
             <span class="help-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar-check"/></svg></span>
             <div class="help-body">
               <h3>待办与日历</h3>
-              <p>今天只显示今天到期；本周按自然周统计未完成；逾期单独列出；未完成包含无日期与未来任务；已完成按完成时间倒序，默认显示最近 50 条，可展开更早。</p>
+              <p>今天只显示今天到期；本周按自然周统计未完成；未完成包含逾期、无日期与未来任务，有逾期时分类角标会红色提示；已完成按完成时间倒序，默认显示最近 50 条，可展开更早。</p>
               <p>在当前视图新增时会自动归入合适位置：逾期与已完成视图会先切回今天，本周视图创建今天到期任务；未完成视图创建无日期任务。</p>
               <p>待办点击标题进入编辑，回车保存，Esc 取消；完成、删除后列表会保留当前滚动位置。</p>
+              <p>点工具栏的 ＋ 打开新建表单，创建前即可设置备注、优先级、日期与时间、重复与提醒，还能添加子任务；点标题可再次编辑，右键待办可快捷改期与优先级。</p>
+              <p>重复任务完成后会自动生成下一次，子任务重置为未完成；到提醒时间会弹出提示并播放提示音，可在设置 → 待办中关闭。</p>
+              <p>点批量图标可多选待办，一次完成、改期或删除。</p>
               <p>删除待办后 4 秒内可通过底部提示撤销；日历点选日期可直接查看或新增当天任务，节日名被省略时悬停可看完整说明。</p>
             </div>
           </section>
@@ -748,6 +881,15 @@
           </section>
 
           <section class="help-item">
+            <span class="help-icon"><svg class="icon" aria-hidden="true"><use href="#i-mouse"/></svg></span>
+            <div class="help-body">
+              <h3>电量</h3>
+              <p>电量页显示当前连接的键盘与鼠标电量，每 60 秒自动刷新，点「刷新」立即读取；切换到电量页时也会读取，未提供电量信息的设备会标注「未提供电量」。</p>
+              <p>读取 2.4G 无线设备时会等键鼠短暂空闲后查询，可能需要几秒；结果会缓存 30 秒，自动刷新仅在面板展开且电量页可见时进行。</p>
+            </div>
+          </section>
+
+          <section class="help-item">
             <span class="help-icon"><svg class="icon" aria-hidden="true"><use href="#i-storage"/></svg></span>
             <div class="help-body">
               <h3>数据与备份</h3>
@@ -763,9 +905,9 @@
             <span class="help-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
             <div class="help-body">
               <h3>更新程序</h3>
-              <p>在设置窗口的「关于」页点击检查更新，程序会读取 GitHub Releases 的最新版本。发布包带校验信息时可下载并自动替换；缺少校验文件时只能前往发布页手动下载。</p>
+              <p>在设置窗口的「更新」页点击检查更新，程序会读取 GitHub Releases 的最新版本。发布包带校验信息时可下载并自动替换；缺少校验文件时只能前往发布页手动下载。</p>
               <p>内置更新会先关闭侧边栏、校验文件哈希、替换程序并自动重启；数据目录与设置不受影响。</p>
-              <p>自动检查会在启动时与每 6 小时静默进行一次，发现新版本会在侧边栏顶部提示；可在关于页关闭自动检查。</p>
+              <p>自动检查会在启动时与每 6 小时静默进行一次，发现新版本时设置按钮上会显示红点；可在关于页关闭自动检查。</p>
             </div>
           </section>
 
@@ -780,6 +922,58 @@
         </div>
       </div>
 
+      <div class="s-page" id="pageUpdate" hidden>
+        <section class="s-group">
+          <div class="field-top">
+            <span class="update-current">当前版本 <b id="aboutVersion">—</b></span>
+            <button class="btn sm" id="checkUpdate">检查更新</button>
+            <button class="btn sm" id="viewUpdateNotes" hidden>查看更新内容</button>
+          </div>
+          <div class="about-auto">
+            <span>自动检查更新</span>
+            <input type="checkbox" id="autoUpdate" class="switch" aria-label="自动检查更新" checked />
+          </div>
+          <div class="about-auto">
+            <span>检查间隔</span>
+            <span class="s-cell-ctrl">
+              <select id="setUpdateInterval" aria-label="检查更新间隔">
+                <option value="1">1 小时</option>
+                <option value="2">2 小时</option>
+                <option value="6">6 小时</option>
+                <option value="12">12 小时</option>
+                <option value="24">24 小时</option>
+              </select>
+            </span>
+          </div>
+          <div class="about-auto">
+            <span>自动下载更新</span>
+            <span class="about-auto-right"><output class="s-cell-state" id="updateAutoDownloadState">关</output><input type="checkbox" id="setUpdateAutoDownload" class="switch" aria-label="自动下载更新" /></span>
+          </div>
+          <div class="about-auto">
+            <span>自动安装更新</span>
+            <span class="about-auto-right"><output class="s-cell-state" id="updateAutoInstallState">关</output><input type="checkbox" id="setUpdateAutoInstall" class="switch" aria-label="自动安装更新" /></span>
+          </div>
+          <p class="update-status" id="updateStatus">尚未检查更新</p>
+          <div class="update-detail" id="updateDetail" hidden>
+            <div class="update-line">
+              <span id="updateLatest"></span>
+              <span class="update-date" id="updateDate"></span>
+            </div>
+            <div class="update-actions">
+              <button class="btn primary" id="installUpdate" hidden>下载并安装</button>
+              <button class="btn" id="openRelease">前往发布页</button>
+            </div>
+            <div class="update-confirm" id="updateConfirm" hidden>
+              <p>更新会关闭并重启侧边栏，校验 SHA-256 后替换程序文件；数据与设置不受影响。</p>
+              <div class="update-confirm-actions">
+                <button class="btn primary" id="updateConfirmYes">确认安装</button>
+                <button class="btn ghost" id="updateConfirmNo">取消</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
       <div class="s-page" id="pageAbout" hidden>
         <section class="s-group about-hero">
           <div class="about-head">
@@ -792,37 +986,6 @@
                 <p class="about-meta" id="aboutMeta">—</p>
               </div>
               <p class="about-sub">Windows 桌面侧边栏 · 日历、速记、待办与用量</p>
-            </div>
-          </div>
-        </section>
-
-        <section class="s-group">
-          <h3>更新</h3>
-          <div class="field-top">
-            <span class="update-current">当前版本 <b id="aboutVersion">—</b></span>
-            <button class="btn sm" id="checkUpdate">检查更新</button>
-          </div>
-          <div class="about-auto">
-            <span>自动检查更新</span>
-            <input type="checkbox" id="autoUpdate" class="switch" aria-label="自动检查更新" checked />
-          </div>
-          <p class="update-status" id="updateStatus">尚未检查更新</p>
-          <div class="update-detail" id="updateDetail" hidden>
-            <div class="update-line">
-              <span id="updateLatest"></span>
-              <span class="update-date" id="updateDate"></span>
-            </div>
-            <div class="update-notes" id="updateNotes"></div>
-            <div class="update-actions">
-              <button class="btn primary" id="installUpdate" hidden>下载并安装</button>
-              <button class="btn" id="openRelease">前往发布页</button>
-            </div>
-            <div class="update-confirm" id="updateConfirm" hidden>
-              <p>更新会关闭并重启侧边栏，校验 SHA-256 后替换程序文件；数据与设置不受影响。</p>
-              <div class="update-confirm-actions">
-                <button class="btn primary" id="updateConfirmYes">确认安装</button>
-                <button class="btn ghost" id="updateConfirmNo">取消</button>
-              </div>
             </div>
           </div>
         </section>
@@ -890,6 +1053,28 @@
         <button class="btn ghost" id="resetCancel">取消</button>
         <button class="btn danger" id="resetConfirm" disabled>确认重置</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<div id="notesRoot">
+  <div class="win ring-target">
+    <div class="s-tabs">
+      <img class="s-logo" src="app-icon.svg" alt="" />
+      <div class="s-title">查看更新内容</div>
+      <span class="s-status" id="notesStatus"></span>
+      <button class="icon-btn sm s-close" id="notesClose" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="notes-body">
+      <div class="notes-head">
+        <span class="notes-version" id="notesVersion">—</span>
+        <span class="notes-date" id="notesDate"></span>
+      </div>
+      <div class="notes-content" id="notesContent">正在检查更新…</div>
+    </div>
+    <div class="notes-footer">
+      <button class="btn" id="notesRelease">前往发布页</button>
+      <button class="btn primary" id="notesCloseFooter">关闭</button>
     </div>
   </div>
 </div>
