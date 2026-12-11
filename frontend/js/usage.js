@@ -11,6 +11,7 @@ const PLATFORMS = [
 const numberFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
 
 const hiddenPlatforms = new Set();
+let progressMode = 'remaining';
 
 function visiblePlatforms() {
   return PLATFORMS.filter((platform) => !hiddenPlatforms.has(platform.id));
@@ -521,11 +522,12 @@ export function createUsage() {
     const total = Number(snap.total) || 0;
     const remaining = Number(snap.remaining) || 0;
     const percent = Math.max(0, Math.min(1, Number(snap.percent) || (total > 0 ? (total - remaining) / total : 0)));
+    const displayPercent = Math.round((progressMode === 'used' ? percent : 1 - percent) * 100);
 
     if (total > 0) {
       const bar = el('div', 'usage-bar');
       const fill = el('i');
-      fill.style.width = Math.round(percent * 100) + '%';
+      fill.style.width = displayPercent + '%';
       bar.appendChild(fill);
       card.appendChild(bar);
 
@@ -537,7 +539,7 @@ export function createUsage() {
       usageClick.title = t('打开官网查询用量');
       usageClick.addEventListener('click', () => App.openExternal(platform.usageUrl || platform.url).catch(() => {}));
       nums.appendChild(usageClick);
-      nums.appendChild(el('span', 'usage-pct', Math.round(percent * 100) + '%'));
+      nums.appendChild(el('span', 'usage-pct', displayPercent + '%'));
       card.appendChild(nums);
 
       const meta = el('div', 'usage-meta');
@@ -611,6 +613,13 @@ export function createUsage() {
     render();
   }
 
+  function setProgressMode(mode) {
+    const next = mode === 'used' ? 'used' : 'remaining';
+    if (next === progressMode) return;
+    progressMode = next;
+    render();
+  }
+
   function syncAutoAll() {
     const ids = PLATFORMS.map((platform) => platform.id);
     const on = ids.filter((id) => !!state.autoCheckin[id]).length;
@@ -673,5 +682,5 @@ export function createUsage() {
     render();
   });
 
-  return { refresh: activate, setHiddenPlatforms };
+  return { refresh: activate, setHiddenPlatforms, setProgressMode };
 }

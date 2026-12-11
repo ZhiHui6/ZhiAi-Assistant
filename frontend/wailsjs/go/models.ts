@@ -345,6 +345,7 @@ export namespace model {
 	    hideLaunchNames: boolean;
 	    hideLaunch: boolean;
 	    hiddenUsagePlatforms: string[];
+	    usageProgressMode: string;
 	    memoAttachmentLimit: number;
 	    hideMemoPreview: boolean;
 	    updateIntervalHours: number;
@@ -389,6 +390,7 @@ export namespace model {
 	        this.hideLaunchNames = source["hideLaunchNames"];
 	        this.hideLaunch = source["hideLaunch"];
 	        this.hiddenUsagePlatforms = source["hiddenUsagePlatforms"];
+	        this.usageProgressMode = source["usageProgressMode"];
 	        this.memoAttachmentLimit = source["memoAttachmentLimit"];
 	        this.hideMemoPreview = source["hideMemoPreview"];
 	        this.updateIntervalHours = source["updateIntervalHours"];
@@ -1402,6 +1404,7 @@ export namespace todos {
 	    today: number;
 	    todayDone: number;
 	    week: number;
+	    month: number;
 	    overdue: number;
 	    open: number;
 	    done: number;
@@ -1416,6 +1419,7 @@ export namespace todos {
 	        this.today = source["today"];
 	        this.todayDone = source["todayDone"];
 	        this.week = source["week"];
+	        this.month = source["month"];
 	        this.overdue = source["overdue"];
 	        this.open = source["open"];
 	        this.done = source["done"];

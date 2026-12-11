@@ -161,6 +161,7 @@ type Settings struct {
 	HideLaunchNames       bool     `json:"hideLaunchNames"`
 	HideLaunch            bool     `json:"hideLaunch"`
 	HiddenUsagePlatforms  []string `json:"hiddenUsagePlatforms"`
+	UsageProgressMode     string   `json:"usageProgressMode"`
 	MemoAttachmentLimit   int      `json:"memoAttachmentLimit"`
 	HideMemoPreview       bool     `json:"hideMemoPreview"`
 	UpdateIntervalHours   int      `json:"updateIntervalHours"`
@@ -202,6 +203,7 @@ func DefaultSettings() Settings {
 		ShelfScale:          "normal",
 		MountView:           "list",
 		MountScale:          "normal",
+		UsageProgressMode:   "remaining",
 		MemoAttachmentLimit: 200,
 		UpdateIntervalHours: 6,
 		TodoDefaultScope:    "today",

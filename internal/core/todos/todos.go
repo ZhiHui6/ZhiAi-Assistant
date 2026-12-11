@@ -149,6 +149,7 @@ type Stats struct {
 	Today     int `json:"today"`
 	TodayDone int `json:"todayDone"`
 	Week      int `json:"week"`
+	Month     int `json:"month"`
 	Overdue   int `json:"overdue"`
 	Open      int `json:"open"`
 	Done      int `json:"done"`
@@ -241,6 +242,11 @@ func keep(t model.Todo, f Filter, today, weekStart, weekEnd string) bool {
 			return false
 		}
 		return t.DueDate != nil && *t.DueDate >= weekStart && *t.DueDate <= weekEnd
+	case "month":
+		if t.Done {
+			return false
+		}
+		return t.DueDate != nil && strings.HasPrefix(*t.DueDate, today[:7])
 	case "overdue":
 		return !t.Done && t.DueDate != nil && *t.DueDate < today
 	case "open":
@@ -565,6 +571,9 @@ func (m *Manager) Stats() Stats {
 					}
 					if *t.DueDate >= weekStart && *t.DueDate <= weekEnd {
 						s.Week++
+					}
+					if strings.HasPrefix(*t.DueDate, today[:7]) {
+						s.Month++
 					}
 				}
 				continue

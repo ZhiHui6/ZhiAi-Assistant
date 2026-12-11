@@ -160,6 +160,7 @@ function applyAppearance(s) {
   if (calendarCard) calendarCard.hidden = s.showCalendar === false;
   if (launchDock) launchDock.hidden = !!s.hideLaunch;
   usage.setHiddenPlatforms(s.hiddenUsagePlatforms);
+  usage.setProgressMode(s.usageProgressMode);
   if (calendar) calendar.setShowDetails(!s.hideCalendarFestivals);
 
   const cols = Math.max(3, Math.min(8, Number(s.launchColumns) || 5));

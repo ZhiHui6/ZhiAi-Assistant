@@ -46,6 +46,7 @@ const launchIconNum = document.getElementById('setLaunchIconNum');
 const launchNamesEl = document.getElementById('setLaunchNames');
 const showLaunchEl = document.getElementById('setShowLaunch');
 const usageAutoMasterEl = document.getElementById('usageAutoMaster');
+const usageProgressModeEl = document.getElementById('setUsageProgressMode');
 const memoLimitEl = document.getElementById('setMemoLimit');
 const memoPreviewEl = document.getElementById('setMemoPreview');
 const todoScopeEl = document.getElementById('setTodoScope');
@@ -275,10 +276,12 @@ function fitWindow() {
 function renderMonitors() {
   const current = monitorEl.value;
   monitorEl.innerHTML = '';
-  const auto = document.createElement('option');
-  auto.value = '-1';
-  auto.textContent = t('主显示器');
-  monitorEl.appendChild(auto);
+  if (monitorList.length > 1) {
+    const auto = document.createElement('option');
+    auto.value = '-1';
+    auto.textContent = t('主显示器');
+    monitorEl.appendChild(auto);
+  }
   monitorList.forEach((m, idx) => {
     const opt = document.createElement('option');
     opt.value = String(m.Index);
@@ -314,6 +317,7 @@ function collect() {
     hideLaunchNames: !launchNamesEl.checked,
     hideLaunch: !showLaunchEl.checked,
     hiddenUsagePlatforms: usagePlatformToggles.filter((item) => !item.el.checked).map((item) => item.id),
+    usageProgressMode: usageProgressModeEl.value === 'used' ? 'used' : 'remaining',
     memoAttachmentLimit: Number(memoLimitEl.value),
     hideMemoPreview: !memoPreviewEl.checked,
     todoDefaultScope: todoScopeEl.value,
@@ -806,6 +810,7 @@ function fillControls(s) {
   usagePlatformToggles.forEach((item) => {
     item.el.checked = !hiddenUsage.has(item.id);
   });
+  usageProgressModeEl.value = s.usageProgressMode === 'used' ? 'used' : 'remaining';
   memoLimitEl.value = String(s.memoAttachmentLimit ?? 200);
   memoPreviewEl.checked = !s.hideMemoPreview;
   todoScopeEl.value = s.todoDefaultScope || 'today';
@@ -815,13 +820,19 @@ function fillControls(s) {
   updateAutoDownloadEl.checked = !!s.updateAutoDownload;
   updateAutoInstallEl.checked = !!s.updateAutoInstall;
   syncUpdateSwitchStates();
-  monitorEl.value = String(s.targetMonitor ?? -1);
+  const targetMonitor = Number(s.targetMonitor ?? -1);
+  monitorEl.value = String(
+    monitorList.length <= 1 && targetMonitor < 0 && monitorList.length > 0
+      ? monitorList[0].Index
+      : targetMonitor
+  );
   refreshSelect(edgeEl);
   refreshSelect(languageEl);
   refreshSelect(monitorEl);
   refreshSelect(ringEffectEl);
   refreshSelect(memoLimitEl);
   refreshSelect(todoScopeEl);
+  refreshSelect(usageProgressModeEl);
   paintSwitchStates();
   syncOutputs();
 }
@@ -858,6 +869,7 @@ calendarFestivalsEl.addEventListener('change', commitNow);
 launchNamesEl.addEventListener('change', commitNow);
 showLaunchEl.addEventListener('change', commitNow);
 usagePlatformToggles.forEach((item) => item.el.addEventListener('change', commitNow));
+usageProgressModeEl.addEventListener('change', commitNow);
 memoLimitEl.addEventListener('change', commitNow);
 memoPreviewEl.addEventListener('change', commitNow);
 updateIntervalEl.addEventListener('change', commitNow);
@@ -1168,7 +1180,7 @@ async function installUpdate() {
   }
 }
 
-[edgeEl, languageEl, monitorEl, dataDirModeEl, ringEffectEl, memoLimitEl, updateIntervalEl, todoScopeEl].forEach(enhanceSelect);
+[edgeEl, languageEl, monitorEl, dataDirModeEl, ringEffectEl, memoLimitEl, updateIntervalEl, todoScopeEl, usageProgressModeEl].forEach(enhanceSelect);
 
 function setActiveNav(id) {
   navItems.forEach((item) => item.classList.toggle('active', item.dataset.target === id));

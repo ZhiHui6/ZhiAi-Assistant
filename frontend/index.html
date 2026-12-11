@@ -42,6 +42,7 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
     <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 4h6v3H9z"/><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 12h6M9 16h4"/></symbol>
     <symbol id="i-select-all" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-check-square" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7.5 12l3 3 6-6"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.7 5.2A9.6 9.6 0 0 1 12 5.1c6.5 0 10 6.9 10 6.9a17.4 17.4 0 0 1-3 3.9M6.5 6.6A16.9 16.9 0 0 0 2 12s3.5 6.9 10 6.9c1.7 0 3.3-.4 4.7-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
     <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.5a1.8 1.8 0 0 1-2.5-2.5l7.8-7.8"/></symbol>
@@ -169,12 +170,14 @@
             <svg class="icon"><use href="#i-plus"/></svg>
           </button>
           <button class="todo-batch-toggle" id="todoBatchBtn" title="批量操作" aria-label="批量操作">
-            <svg class="icon"><use href="#i-select-all"/></svg>
+            <svg class="icon"><use href="#i-check-square"/></svg>
           </button>
         </div>
         <div class="todo-new" id="todoNewPanel" hidden>
-          <input class="todo-edit-input" id="todoNewTitle" placeholder="标题" />
-          <input class="todo-edit-input" id="todoNewNote" placeholder="备注" />
+          <div class="todo-new-title-row">
+            <input class="todo-edit-input" id="todoNewTitle" placeholder="标题" />
+            <input class="todo-edit-input" id="todoNewNote" placeholder="备注" />
+          </div>
           <div class="todo-new-row">
             <span class="todo-new-label">优先级</span>
             <div class="todo-new-chips" id="todoNewPrio">
@@ -187,11 +190,14 @@
             <span class="todo-new-label">日期</span>
             <div class="todo-new-chips" id="todoNewDate">
               <button type="button" class="tmenu-chip" data-days="0">今天</button>
-              <button type="button" class="tmenu-chip" data-days="1">明天</button>
-              <button type="button" class="tmenu-chip" data-days="2">后天</button>
-              <button type="button" class="tmenu-chip" data-nextmon="1">下周一</button>
-              <input type="date" class="todo-new-date" id="todoNewDateInput" title="日期" />
-              <input type="time" class="todo-new-date" id="todoNewTimeInput" title="到期时间" />
+              <button type="button" class="todo-date-btn" id="todoNewDateBtn" title="日期">
+                <svg class="icon"><use href="#i-calendar"/></svg><span id="todoNewDateLabel">日期</span>
+              </button>
+              <button type="button" class="todo-date-btn" id="todoNewTimeBtn" title="到期时间">
+                <svg class="icon"><use href="#i-clock"/></svg><span id="todoNewTimeLabel">时间</span>
+              </button>
+              <input type="date" id="todoNewDateInput" hidden />
+              <input type="time" id="todoNewTimeInput" hidden />
             </div>
           </div>
           <div class="todo-new-half">
@@ -239,6 +245,7 @@
           <div class="chips" id="todoScopes">
             <button class="chip active" data-scope="today">今天<span class="chip-count"></span></button>
             <button class="chip" data-scope="week">本周<span class="chip-count"></span></button>
+            <button class="chip" data-scope="month">本月<span class="chip-count"></span></button>
             <button class="chip" data-scope="open">未完成<span class="chip-count"></span></button>
             <button class="chip" data-scope="done">已完成<span class="chip-count"></span></button>
             <button class="chip ghost" id="dateChip" hidden></button>
@@ -629,6 +636,16 @@
       <section class="s-sec" id="groupUsage">
         <h3>用量</h3>
         <div class="s-cells">
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-chart"/></svg>进度显示</span></span>
+            <span class="s-cell-ctrl">
+              <select id="setUsageProgressMode">
+                <option value="remaining">剩余</option>
+                <option value="used">已用</option>
+              </select>
+            </span>
+            <span class="s-cell-foot"><span class="s-cell-hint">选择进度条与百分比显示的内容</span></span>
+          </div>
           <div class="s-cell">
             <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-calendar-check"/></svg>自动签到</span></span>
             <span class="s-cell-ctrl"><output class="s-cell-state" id="usageAutoMasterState">关</output><input type="checkbox" id="usageAutoMaster" class="switch" aria-label="自动签到" /></span>

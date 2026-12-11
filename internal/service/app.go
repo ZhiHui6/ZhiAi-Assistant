@@ -375,6 +375,9 @@ func normalizeSettings(s model.Settings) model.Settings {
 		s.LaunchIconSize = 32
 	}
 	s.HiddenUsagePlatforms = normalizeHiddenPlatforms(s.HiddenUsagePlatforms)
+	if s.UsageProgressMode != "used" {
+		s.UsageProgressMode = "remaining"
+	}
 	s.MemoAttachmentLimit = normalizeMemoLimit(s.MemoAttachmentLimit)
 	if s.UpdateIntervalHours < 1 || s.UpdateIntervalHours > 24 {
 		s.UpdateIntervalHours = 6
@@ -746,6 +749,9 @@ func (a *App) GetSettings() model.Settings {
 	}
 	s.Background = normalizeBackground(s.Background)
 	s.MemoAttachmentLimit = normalizeMemoLimit(s.MemoAttachmentLimit)
+	if s.UsageProgressMode != "used" {
+		s.UsageProgressMode = "remaining"
+	}
 	if s.UpdateIntervalHours < 1 || s.UpdateIntervalHours > 24 {
 		s.UpdateIntervalHours = 6
 	}

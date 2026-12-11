@@ -63,6 +63,22 @@
   "Usage",
   "用量"
  ],
+ "进度显示": [
+  "Progress display",
+  "進度顯示"
+ ],
+ "剩余": [
+  "Remaining",
+  "剩餘"
+ ],
+ "已用": [
+  "Used",
+  "已用"
+ ],
+ "选择进度条与百分比显示的内容": [
+  "Choose what the bar and percentage show",
+  "選擇進度條與百分比顯示的內容"
+ ],
  "电量": [
   "Battery",
   "電量"
@@ -350,6 +366,14 @@
   "日期": [
   "Date",
   "日期"
+ ],
+ "时间": [
+  "Time",
+  "時間"
+ ],
+ "完成": [
+  "Done",
+  "完成"
  ],
  "后天": [
   "Day after tomorrow",
@@ -1090,6 +1114,14 @@
  "本周暂无待办": [
   "No to-dos this week",
   "本週暫無待辦"
+ ],
+ "本月": [
+  "This month",
+  "本月"
+ ],
+ "本月暂无待办": [
+  "No to-dos this month",
+  "本月暫無待辦"
  ],
  "这天没有安排": [
   "Nothing on this day",
