@@ -206,6 +206,9 @@ func ReadPeripheralBatteries() []PeripheralBattery {
 		if percent < 0 && group.featureBatt >= 0 {
 			percent = group.featureBatt
 		}
+		if percent < 0 && group.vendorID == 0x25a7 && group.productID == 0x2420 {
+			percent = vendorBatteryLevel(group.vendorID, group.productID)
+		}
 		if percent < 0 && group.btBattery >= 0 {
 			percent = group.btBattery
 			charging = false
@@ -386,7 +389,7 @@ func enumerateHIDInterfaces() []hidInterface {
 			item.usagePage == hidUsagePageGenericDesktop &&
 			item.usage == hidUsageKeyboard &&
 			item.featureLen > 2 {
-			item.featureBatt = readKeyboardFeatureBattery(path, item.featureLen, item.vendorID == 0x25a7 && item.productID == 0x2420)
+			item.featureBatt = readKeyboardFeatureBattery(path, item.featureLen)
 		}
 		out = append(out, item)
 	}
@@ -482,7 +485,7 @@ func readFeatureLevel(handle syscall.Handle, size int) int {
 	return -1
 }
 
-func readKeyboardFeatureBattery(path string, featureLen int, query bool) int {
+func readKeyboardFeatureBattery(path string, featureLen int) int {
 	if featureLen < 3 || featureLen > 512 {
 		return -1
 	}
@@ -491,26 +494,10 @@ func readKeyboardFeatureBattery(path string, featureLen int, query bool) int {
 		return -1
 	}
 	handle, err := syscall.CreateFile(name, 0, syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, 0, 0)
-	if err == nil {
-		level := readFeatureLevel(handle, featureLen)
-		syscall.CloseHandle(handle)
-		if level >= 0 {
-			return level
-		}
-	}
-
-	handle, err = syscall.CreateFile(name, syscall.GENERIC_READ|syscall.GENERIC_WRITE, syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, 0, 0)
 	if err != nil {
 		return -1
 	}
 	defer syscall.CloseHandle(handle)
-
-	if query {
-		req := make([]byte, featureLen)
-		req[1] = 0x83
-		procHidDSetFeature.Call(uintptr(handle), uintptr(unsafe.Pointer(&req[0])), uintptr(len(req)))
-		time.Sleep(20 * time.Millisecond)
-	}
 	return readFeatureLevel(handle, featureLen)
 }
 

@@ -20,6 +20,7 @@ export function createTodos({ onChanged }) {
   const timeInput = document.getElementById('todoNewTimeInput');
   const dateBtn = document.getElementById('todoNewDateBtn');
   const timeBtn = document.getElementById('todoNewTimeBtn');
+  const clearDateBtn = document.getElementById('todoNewClearDateBtn');
   const dateLabel = document.getElementById('todoNewDateLabel');
   const timeLabel = document.getElementById('todoNewTimeLabel');
   const datePop = el('div', 'date-picker-pop');
@@ -467,16 +468,6 @@ export function createTodos({ onChanged }) {
       });
       ctxMenu.appendChild(btn);
     };
-    const addChip = (label, patch) => {
-      const chipBtn = el('button', 'tmenu-chip');
-      chipBtn.appendChild(el('span', '', label));
-      chipBtn.addEventListener('click', () => {
-        closeContextMenu();
-        patchTodo(todo.id, patch);
-      });
-      ctxMenu.appendChild(chipBtn);
-    };
-
     addCmd('i-edit', t('编辑'), () => openEditForm(todo));
     addCmd('i-check', todo.done ? t('标记为未完成') : t('标记为完成'), async () => {
       try {
@@ -487,8 +478,6 @@ export function createTodos({ onChanged }) {
         toast(t('操作失败'));
       }
     });
-    ctxMenu.appendChild(el('div', 'tmenu-sep'));
-    addChip(t('清除日期'), { clearDue: true });
     ctxMenu.appendChild(el('div', 'tmenu-sep'));
     addCmd('i-trash', t('删除'), async () => {
       try {
@@ -730,6 +719,12 @@ export function createTodos({ onChanged }) {
   timeBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     openPicker('time', timeBtn);
+  });
+  clearDateBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setHiddenValue(dateInput, '');
+    setHiddenValue(timeInput, '');
+    document.querySelectorAll('#todoNewDate .tmenu-chip').forEach((c) => c.classList.remove('on'));
   });
   dateInput.addEventListener('change', (e) => {
     newDue = e.target.value || null;

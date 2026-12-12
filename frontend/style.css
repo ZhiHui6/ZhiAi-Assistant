@@ -1799,6 +1799,7 @@ input::placeholder { color: var(--text-faint); }
 #todoScopes .chip[data-scope="open"]:hover { background: rgba(255, 107, 107, 0.14); }
 #todoScopes .chip[data-scope="open"].active { background: rgba(255, 107, 107, 0.18); }
 #todoScopes .chip[data-scope="done"] { color: var(--text-dim); border-color: rgba(74, 222, 128, 0.3); }
+#todoScopes .chip[data-scope="done"] .chip-count { color: var(--ok); }
 #todoScopes .chip[data-scope="done"]:hover { background: rgba(74, 222, 128, 0.12); color: var(--text); }
 #todoScopes .chip[data-scope="done"].active { background: rgba(74, 222, 128, 0.18); color: #cfe0ff; border-color: rgba(74, 222, 128, 0.3); }
 
@@ -2106,7 +2107,7 @@ input::placeholder { color: var(--text-faint); }
   100% { border-color: var(--stroke); background: var(--card); }
 }
 
-.todo.done .todo-title { color: var(--ok); text-decoration: line-through; text-decoration-color: rgba(74, 222, 128, 0.45); }
+.todo.done .todo-title { text-decoration: line-through; }
 
 .todo-body { flex: 1; min-width: 0; }
 .todo-title { font-size: 12.8px; line-height: 1.5; word-break: break-word; }
