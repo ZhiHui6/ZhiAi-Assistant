@@ -42,11 +42,30 @@ jobs:
           "$hash  $name" | Out-File -FilePath "build\bin\$name.sha256" -Encoding ascii
           Write-Host "release asset: $name"
 
+      - name: Extract release notes
+        shell: pwsh
+        run: |
+          $ver = $env:GITHUB_REF_NAME -replace '^v', ''
+          $lines = Get-Content "CHANGELOG.md"
+          $start = -1
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match "^## \[$([regex]::Escape($ver))\]") { $start = $i; break }
+          }
+          if ($start -lt 0) { throw "CHANGELOG.md has no section for version $ver" }
+          $end = $lines.Count
+          for ($i = $start + 1; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match "^## \[") { $end = $i; break }
+          }
+          $notes = $lines[$start..($end - 1)] -join "`r`n"
+          Set-Content -Path "RELEASE_NOTES.md" -Value $notes -Encoding utf8
+          Write-Host "release notes extracted for $ver"
+
       - name: Publish release
         uses: softprops/action-gh-release@v3
         with:
           draft: false
           generate_release_notes: true
+          body_path: RELEASE_NOTES.md
           files: |
             build/bin/ZhiAi-Assistant-*-win-x64.exe
             build/bin/ZhiAi-Assistant-*-win-x64.exe.sha256
