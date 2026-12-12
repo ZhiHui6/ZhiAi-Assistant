@@ -2,16 +2,19 @@ import { Battery, el, svgIcon, toast } from './api.js';
 import { onLocaleChange, t, tp } from './strings.js';
 
 const ROLE = { keyboard: '键盘', mouse: '鼠标' };
+const AUTO_REFRESH_MS = 60000;
+const BOOST_MS = 120000;
 
-function updatedTime(value) {
-  if (!value) return '';
-  const at = new Date(value);
-  if (Number.isNaN(at.getTime())) return '';
-  const pad = (n) => String(n).padStart(2, '0');
-  const clock = pad(at.getHours()) + ':' + pad(at.getMinutes()) + ':' + pad(at.getSeconds());
-  const now = new Date();
-  if (at.toDateString() === now.toDateString()) return clock;
-  return pad(at.getMonth() + 1) + '-' + pad(at.getDate()) + ' ' + clock;
+function batteryChanged(previous, next) {
+  const before = new Map();
+  (previous.devices || []).forEach((device) => {
+    before.set(device.hardwareId || device.kind, device);
+  });
+  return (next.devices || []).some((device) => {
+    const prior = before.get(device.hardwareId || device.kind);
+    if (!prior) return false;
+    return prior.percent !== device.percent || prior.supported !== device.supported;
+  });
 }
 
 export function createBattery() {
@@ -24,6 +27,8 @@ export function createBattery() {
   let loaded = false;
   let failed = false;
   let sequence = 0;
+  let boostUntil = 0;
+  let lastQueryAt = 0;
 
   function roleLabel(kind) {
     return t(ROLE[kind] || '设备');
@@ -50,10 +55,14 @@ export function createBattery() {
       hintEl.textContent = t('读取失败，点刷新重试');
       return;
     }
-    const time = updatedTime(state.updatedAt);
-    hintEl.textContent = time
-      ? t('更新于') + ' ' + time + ' · ' + t('60 秒自动刷新')
-      : t('读取键盘与鼠标电量');
+    const at = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
+    if (!at || Number.isNaN(at)) {
+      hintEl.textContent = t('读取键盘与鼠标电量');
+      return;
+    }
+    const seconds = Math.max(0, Math.floor((Date.now() - at) / 1000));
+    const mode = Date.now() < boostUntil ? t('加速刷新中') : t('60 秒自动刷新');
+    hintEl.textContent = t('更新于') + ' ' + tp('{n} 秒前', { n: seconds }) + ' · ' + mode;
   }
 
   function renderCard(device) {
@@ -152,15 +161,19 @@ export function createBattery() {
   async function load(force, allowRetry = true) {
     if (loading) return;
     const token = ++sequence;
+    const previous = state;
+    const hadLoaded = loaded;
     let needRetry = false;
     loading = true;
     failed = false;
     refreshBtn.disabled = true;
     render();
     try {
+      lastQueryAt = Date.now();
       const next = await Battery.read(force);
       if (token !== sequence) return;
       state = next && Array.isArray(next.devices) ? next : { devices: [], updatedAt: '' };
+      if (hadLoaded && batteryChanged(previous, state)) boostUntil = Date.now() + BOOST_MS;
       loaded = true;
       needRetry = !hasReadableBattery(state);
     } catch (err) {
@@ -177,10 +190,21 @@ export function createBattery() {
     }
   }
 
-  refreshBtn.addEventListener('click', () => load(true));
-  onLocaleChange(render);
+  function tick() {
+    if (!loaded || loading) return;
+    if (Date.now() < boostUntil || Date.now() - lastQueryAt >= AUTO_REFRESH_MS) load(true);
+  }
 
-  return {
-    refresh: (force) => load(!!force),
-  };
+  refreshBtn.addEventListener('click', () => refresh(true));
+  onLocaleChange(render);
+  setInterval(() => {
+    if (hintEl && hintEl.offsetParent !== null) syncHint();
+  }, 1000);
+
+  function refresh(force) {
+    if (force) boostUntil = Date.now() + BOOST_MS;
+    load(true);
+  }
+
+  return { refresh, tick };
 }

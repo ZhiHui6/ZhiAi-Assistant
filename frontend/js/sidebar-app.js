@@ -44,7 +44,7 @@ if (typeof ResizeObserver !== 'undefined' && appListEl) {
 }
 window.addEventListener('resize', updateLaunchCells);
 
-const BATTERY_AUTO_REFRESH_MS = 60000;
+const BATTERY_TICK_MS = 15000;
 
 let activeTab = 'memos';
 let pinned = false;
@@ -336,7 +336,7 @@ onEvent('panel:shown', (payload) => {
   if (activeTab === 'timers') timers.refresh();
   if (activeTab === 'shutdown') shutdown.refresh();
   if (activeTab === 'usage') usage.refresh();
-  if (activeTab === 'battery') battery.refresh();
+  if (activeTab === 'battery') battery.refresh(true);
   calendar.refresh();
 });
 
@@ -519,11 +519,11 @@ App.isDebug()
     if (tab === 'timers') timers.refresh();
     if (tab === 'shutdown') shutdown.refresh();
     if (tab === 'usage') usage.refresh();
-    if (tab === 'battery') battery.refresh();
+    if (tab === 'battery') battery.refresh(true);
   });
 });
 
 setInterval(() => {
-  if (activeTab === 'battery' && !idleMode) battery.refresh(true);
-}, BATTERY_AUTO_REFRESH_MS);
+  if (activeTab === 'battery' && !idleMode) battery.tick();
+}, BATTERY_TICK_MS);
 
