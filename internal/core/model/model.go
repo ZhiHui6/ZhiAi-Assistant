@@ -26,12 +26,6 @@ type MemosData struct {
 	Items []Memo `json:"items"`
 }
 
-type TodoSubtask struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
-	Done  bool   `json:"done"`
-}
-
 type Todo struct {
 	ID          string        `json:"id"`
 	Title       string        `json:"title"`
@@ -43,7 +37,6 @@ type Todo struct {
 	Repeat      string        `json:"repeat,omitempty"`
 	Remind      *int          `json:"remind,omitempty"`
 	RemindedAt  *time.Time    `json:"remindedAt,omitempty"`
-	Subtasks    []TodoSubtask `json:"subtasks,omitempty"`
 	Order       int           `json:"order"`
 	CreatedAt   time.Time     `json:"createdAt"`
 	CompletedAt *time.Time    `json:"completedAt,omitempty"`

@@ -1,4 +1,4 @@
-import { App, Calendar, WindowSvc, onEvent, toast } from './api.js';
+import { App, Calendar, WindowSvc, closeContextMenu, onEvent, toast } from './api.js';
 import { initClock } from './clock.js';
 import { createCalendar } from './calendar.js';
 import { createMemos } from './memos.js';
@@ -301,7 +301,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     const menu = document.querySelector('.ctx-menu');
     if (menu) {
-      menu.remove();
+      closeContextMenu();
       return;
     }
     const active = document.activeElement;
@@ -336,7 +336,7 @@ onEvent('panel:shown', (payload) => {
   if (activeTab === 'timers') timers.refresh();
   if (activeTab === 'shutdown') shutdown.refresh();
   if (activeTab === 'usage') usage.refresh();
-  if (activeTab === 'battery') battery.refresh(true);
+  if (activeTab === 'battery') battery.activate();
   calendar.refresh();
 });
 
@@ -513,13 +513,14 @@ App.isDebug()
 
 ['memos', 'todos', 'shelf', 'timers', 'shutdown', 'usage', 'battery'].forEach((tab) => {
   document.querySelector(`.tab[data-tab="${tab}"]`).addEventListener('click', () => {
+    if (activeTab === tab) return;
     if (tab === 'shelf') shelf.refresh();
     if (tab === 'todos') todos.refresh();
     if (tab === 'memos') memos.refresh();
     if (tab === 'timers') timers.refresh();
     if (tab === 'shutdown') shutdown.refresh();
     if (tab === 'usage') usage.refresh();
-    if (tab === 'battery') battery.refresh(true);
+    if (tab === 'battery') battery.activate();
   });
 });
 

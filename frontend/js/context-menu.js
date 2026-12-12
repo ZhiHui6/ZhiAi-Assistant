@@ -1,4 +1,4 @@
-import { App, closeContextMenu, openContextMenu } from './api.js';
+import { App, closeContextMenu, onEvent, openContextMenu } from './api.js';
 import { t } from './strings.js';
 
 let editState = null;
@@ -100,6 +100,14 @@ function showEditMenu(field, x, y) {
 }
 
 export function installContextMenu() {
+  onEvent('window:blur', () => {
+    closeContextMenu();
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest('textarea, input, [contenteditable="true"]')) {
+      active.blur();
+    }
+  });
+
   document.addEventListener('contextmenu', (e) => {
     if (e.defaultPrevented) return;
     const target = e.target instanceof Element ? e.target : null;

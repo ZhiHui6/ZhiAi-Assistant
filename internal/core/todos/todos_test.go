@@ -28,16 +28,9 @@ func TestRecurringCreatesNextOccurrence(t *testing.T) {
 		Priority: 2,
 		DueDate:  &due,
 		Repeat:   "daily",
-		Subtasks: []model.TodoSubtask{
-			{Title: "同步进度", Done: true},
-			{Title: "记录问题"},
-		},
 	})
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)
-	}
-	if len(created.Subtasks) != 2 {
-		t.Fatalf("subtasks = %d, want 2", len(created.Subtasks))
 	}
 
 	if _, err := m.Toggle(created.ID, true); err != nil {
@@ -66,11 +59,6 @@ func TestRecurringCreatesNextOccurrence(t *testing.T) {
 	}
 	if follow.Repeat != "daily" {
 		t.Fatalf("follow-up repeat = %q, want daily", follow.Repeat)
-	}
-	for _, sub := range follow.Subtasks {
-		if sub.Done {
-			t.Fatalf("subtask %q should be reset", sub.Title)
-		}
 	}
 }
 
@@ -147,9 +135,5 @@ func TestCleanFields(t *testing.T) {
 	}
 	if got := cleanRemind(intPtr(99999)); got != nil {
 		t.Fatalf("cleanRemind(out of range) = %v, want nil", *got)
-	}
-	subs := cleanSubtasks([]model.TodoSubtask{{Title: "  "}, {Title: " 有效 "}})
-	if len(subs) != 1 || subs[0].Title != "有效" || subs[0].ID == "" {
-		t.Fatalf("cleanSubtasks() = %+v", subs)
 	}
 }

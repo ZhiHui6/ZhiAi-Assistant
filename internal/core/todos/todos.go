@@ -50,22 +50,6 @@ func cleanRemind(v *int) *int {
 	return &n
 }
 
-func cleanSubtasks(items []model.TodoSubtask) []model.TodoSubtask {
-	out := make([]model.TodoSubtask, 0, len(items))
-	for _, item := range items {
-		title := strings.TrimSpace(item.Title)
-		if title == "" {
-			continue
-		}
-		item.Title = title
-		if item.ID == "" {
-			item.ID = id.New()
-		}
-		out = append(out, item)
-	}
-	return out
-}
-
 func nextDue(date, repeat string) string {
 	base, err := time.ParseInLocation(dateLayout, date, time.Local)
 	if err != nil {
@@ -125,24 +109,22 @@ type Input struct {
 	Priority int                 `json:"priority"`
 	DueDate  *string             `json:"dueDate,omitempty"`
 	DueTime  *string             `json:"dueTime,omitempty"`
-	Repeat   string              `json:"repeat,omitempty"`
-	Remind   *int                `json:"remind,omitempty"`
-	Subtasks []model.TodoSubtask `json:"subtasks,omitempty"`
+	Repeat   string `json:"repeat,omitempty"`
+	Remind   *int   `json:"remind,omitempty"`
 }
 
 type Patch struct {
-	Title        *string              `json:"title,omitempty"`
-	Note         *string              `json:"note,omitempty"`
-	Priority     *int                 `json:"priority,omitempty"`
-	DueDate      *string              `json:"dueDate,omitempty"`
-	ClearDue     bool                 `json:"clearDue,omitempty"`
-	DueTime      *string              `json:"dueTime,omitempty"`
-	ClearDueTime bool                 `json:"clearDueTime,omitempty"`
-	Repeat       *string              `json:"repeat,omitempty"`
-	Remind       *int                 `json:"remind,omitempty"`
-	ClearRemind  bool                 `json:"clearRemind,omitempty"`
-	Subtasks     *[]model.TodoSubtask `json:"subtasks,omitempty"`
-	Done         *bool                `json:"done,omitempty"`
+	Title        *string `json:"title,omitempty"`
+	Note         *string `json:"note,omitempty"`
+	Priority     *int    `json:"priority,omitempty"`
+	DueDate      *string `json:"dueDate,omitempty"`
+	ClearDue     bool    `json:"clearDue,omitempty"`
+	DueTime      *string `json:"dueTime,omitempty"`
+	ClearDueTime bool    `json:"clearDueTime,omitempty"`
+	Repeat       *string `json:"repeat,omitempty"`
+	Remind       *int    `json:"remind,omitempty"`
+	ClearRemind  bool    `json:"clearRemind,omitempty"`
+	Done         *bool   `json:"done,omitempty"`
 }
 
 type Stats struct {
@@ -279,7 +261,6 @@ func (m *Manager) Create(in Input) (model.Todo, error) {
 		DueTime:   cleanTime(in.DueTime),
 		Repeat:    cleanRepeat(in.Repeat),
 		Remind:    cleanRemind(in.Remind),
-		Subtasks:  cleanSubtasks(in.Subtasks),
 		CreatedAt: time.Now(),
 	}
 	m.doc.Update(func(d *model.TodosData) {
@@ -368,9 +349,6 @@ func (m *Manager) Update(todoID string, p Patch) (model.Todo, error) {
 			} else if p.Remind != nil {
 				item.Remind = cleanRemind(p.Remind)
 			}
-			if p.Subtasks != nil {
-				item.Subtasks = cleanSubtasks(*p.Subtasks)
-			}
 			wasDone := item.Done
 			if p.Done != nil {
 				item.Done = *p.Done
@@ -392,12 +370,6 @@ func (m *Manager) Update(todoID string, p Patch) (model.Todo, error) {
 					follow.DueDate = &next
 					follow.CreatedAt = time.Now()
 					follow.Order = minOrder(d) - 1
-					subs := make([]model.TodoSubtask, 0, len(item.Subtasks))
-					for _, sub := range item.Subtasks {
-						sub.Done = false
-						subs = append(subs, sub)
-					}
-					follow.Subtasks = subs
 					d.Items = append(d.Items, follow)
 				}
 			}
@@ -468,7 +440,6 @@ func (m *Manager) Restore(t model.Todo) (model.Todo, error) {
 	t.DueTime = cleanTime(t.DueTime)
 	t.Repeat = cleanRepeat(t.Repeat)
 	t.Remind = cleanRemind(t.Remind)
-	t.Subtasks = cleanSubtasks(t.Subtasks)
 	if t.ID != "" {
 		exists := false
 		m.doc.Read(func(d *model.TodosData) {

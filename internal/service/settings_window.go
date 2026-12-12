@@ -172,18 +172,24 @@ func (a *App) showSettingsWindow() {
 	})
 }
 
+func (a *App) applySettingsWindowSize() bool {
+	width, height := settingsWindowSize()
+	if width == a.fitWidth && height == a.fitHeight {
+		return false
+	}
+	a.fitWidth, a.fitHeight = width, height
+	runtime.WindowSetSize(a.ctx, width, height)
+	return true
+}
+
 func (a *App) FitSettingsWindow(_ int) {
 	if a.ctx == nil || !a.settingsOnly {
 		return
 	}
 	defer a.showSettingsWindow()
-	width, height := settingsWindowSize()
-	if width == a.fitWidth && height == a.fitHeight {
-		return
+	if a.applySettingsWindowSize() {
+		runtime.WindowCenter(a.ctx)
 	}
-	a.fitWidth, a.fitHeight = width, height
-	runtime.WindowSetSize(a.ctx, width, height)
-	runtime.WindowCenter(a.ctx)
 }
 
 func settingsWindowSize() (int, int) {
@@ -233,7 +239,10 @@ func (a *App) CenterSettingsWindow() {
 	if a.ctx == nil {
 		return
 	}
-	const winW, winH = 1120, 630
+	winW, winH := a.fitWidth, a.fitHeight
+	if winW <= 0 || winH <= 0 {
+		winW, winH = 1120, 630
+	}
 
 	s := a.GetSettings()
 	var mon winstate.Monitor

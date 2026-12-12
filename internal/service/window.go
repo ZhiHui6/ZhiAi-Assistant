@@ -32,6 +32,7 @@ type Window struct {
 	host     *platform.Host
 	app      *App
 	settings model.Settings
+	wasFg    bool
 }
 
 func NewWindow() *Window { return &Window{} }
@@ -225,6 +226,10 @@ func (w *Window) tick(now time.Time) bool {
 		return false
 	}
 	fg := w.pw.IsForeground()
+	if w.wasFg && !fg && w.app != nil {
+		w.app.emit("window:blur", nil)
+	}
+	w.wasFg = fg
 	w.m.OnCursor(pt, now, fg)
 	return w.m.Tick(now, fg)
 }

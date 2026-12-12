@@ -157,11 +157,6 @@ export function createTodos({ onChanged }) {
 
   function formatDue(dateStr) {
     const d = new Date(dateStr + 'T00:00:00');
-    const today = todayStr();
-    if (dateStr === today) return t('今天');
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    if (dateStr === todayStr(tomorrow)) return t('明天');
     return `${d.getMonth() + 1}/${d.getDate()}`;
   }
 
@@ -214,12 +209,6 @@ export function createTodos({ onChanged }) {
       const flag = el('span', 'todo-flag');
       flag.appendChild(svgIcon('i-bell', 'icon'));
       flag.title = remindLabel(todo.remind);
-      sub.appendChild(flag);
-    }
-    if (todo.subtasks && todo.subtasks.length) {
-      const doneCount = todo.subtasks.filter((item) => item.done).length;
-      const flag = el('span', 'todo-flag', `${doneCount}/${todo.subtasks.length}`);
-      flag.title = t('子任务');
       sub.appendChild(flag);
     }
     if (todo.note) sub.appendChild(el('span', 'todo-note', `[${todo.note.slice(0, 40)}]`));
@@ -288,7 +277,6 @@ export function createTodos({ onChanged }) {
   let newPrio = 1;
   let newDue = null;
   let newDueTime = null;
-  let newSubs = [];
   let editingId = null;
 
   function resetNewForm() {
@@ -297,7 +285,6 @@ export function createTodos({ onChanged }) {
     newPrio = 1;
     newDue = null;
     newDueTime = null;
-    newSubs = [];
     editingId = null;
     document.getElementById('todoNewSave').textContent = t('保存');
     document.getElementById('todoNewDateInput').value = '';
@@ -309,35 +296,6 @@ export function createTodos({ onChanged }) {
     refreshSelect(remindEl);
     [...document.getElementById('todoNewPrio').querySelectorAll('.tmenu-chip')].forEach((c) => {
       c.classList.toggle('on', Number(c.dataset.p) === newPrio);
-    });
-    renderNewSubs();
-  }
-
-  function renderNewSubs() {
-    const box = document.getElementById('todoNewSubList');
-    box.innerHTML = '';
-    newSubs.forEach((sub, idx) => {
-      const row = el('div', 'todo-sub-edit-row');
-      const check = el('input', 'todo-sub-check');
-      check.type = 'checkbox';
-      check.checked = !!sub.done;
-      check.addEventListener('change', () => {
-        sub.done = check.checked;
-      });
-      const input = el('input', 'todo-edit-input');
-      input.value = sub.title;
-      input.placeholder = t('子任务');
-      input.addEventListener('input', () => {
-        sub.title = input.value;
-      });
-      const del = el('button', 'icon-btn sm');
-      del.appendChild(svgIcon('i-trash'));
-      del.addEventListener('click', () => {
-        newSubs.splice(idx, 1);
-        renderNewSubs();
-      });
-      row.append(check, input, del);
-      box.appendChild(row);
     });
   }
 
@@ -370,8 +328,6 @@ export function createTodos({ onChanged }) {
     refreshSelect(repeatEl);
     remindEl.value = todo.remind === null || todo.remind === undefined ? '' : String(todo.remind);
     refreshSelect(remindEl);
-    newSubs = (todo.subtasks || []).map((s) => ({ id: s.id, title: s.title, done: !!s.done }));
-    renderNewSubs();
     [...document.getElementById('todoNewPrio').querySelectorAll('.tmenu-chip')].forEach((c) => {
       c.classList.toggle('on', Number(c.dataset.p) === newPrio);
     });
@@ -391,11 +347,8 @@ export function createTodos({ onChanged }) {
     const repeat = document.getElementById('todoNewRepeat').value;
     const remindSel = document.getElementById('todoNewRemind').value;
     const remind = remindSel ? Number(remindSel) : null;
-    const subtasks = newSubs
-      .map((s) => ({ id: s.id, title: s.title.trim(), done: !!s.done }))
-      .filter((s) => s.title);
     if (editingId) {
-      const patch = { title, note, priority: newPrio, repeat, subtasks };
+      const patch = { title, note, priority: newPrio, repeat };
       if (newDue) patch.dueDate = newDue;
       else patch.clearDue = true;
       if (newDueTime) patch.dueTime = newDueTime;
@@ -421,7 +374,6 @@ export function createTodos({ onChanged }) {
       dueTime: newDueTime,
       repeat,
       remind,
-      subtasks: subtasks.map((s) => ({ title: s.title, done: false })),
     };
     try {
       const created = await Todos.create(input);
@@ -734,18 +686,6 @@ export function createTodos({ onChanged }) {
     newDueTime = e.target.value || null;
     updateDateLabels();
   });
-  document.getElementById('todoNewSubInput').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const value = e.target.value.trim();
-      if (value) {
-        newSubs.push({ id: '', title: value, done: false });
-        e.target.value = '';
-        renderNewSubs();
-      }
-    }
-  });
-
   batchBtn.addEventListener('click', () => {
     if (batchMode) exitBatch();
     else enterBatch();

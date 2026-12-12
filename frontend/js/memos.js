@@ -225,12 +225,6 @@ function applyCardTint(card, tint) {
   card.style.setProperty('--memo-rgb', `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`);
 }
 
-function markTint(pop, tint) {
-  pop.querySelectorAll('.tint-swatch').forEach((sw) => {
-    sw.classList.toggle('active', (sw.dataset.tint || '') === (tint || ''));
-  });
-}
-
 function insertParagraphMark(ta) {
   ta.setRangeText(PARAGRAPH_MARK, ta.selectionStart, ta.selectionEnd, 'end');
   ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -313,12 +307,11 @@ export function createMemos() {
     }
   }
 
-  async function applyTint(memo, tint, card, pop) {
+  async function applyTint(memo, tint, card) {
     try {
       const saved = await Memos.setTint(memo.id, tint);
       memo.tint = saved.tint || '';
       applyCardTint(card, memo.tint);
-      markTint(pop, memo.tint);
     } catch (err) {
       toast(t('保存失败'));
     }
@@ -398,10 +391,36 @@ export function createMemos() {
     }
   }
 
-  function openAttachMenu(event, ref) {
+  function openMemoMenu(event, ref, card) {
+    const note = ref.note;
+    if (!note) return;
     openContextMenu(event.clientX, event.clientY, [
-      { label: t('选择文件…'), icon: 'i-file', action: () => pickAttachments(ref) },
+      {
+        swatches: MEMO_TINTS.map(({ tint, label }) => ({
+          tint,
+          label: t(label),
+          active: (note.tint || '') === tint,
+        })),
+        onPick: (tint) => applyTint(note, tint, card),
+      },
+      { sep: true },
+      { label: t('添加文件…'), icon: 'i-file', action: () => pickAttachments(ref) },
       { label: t('添加链接…'), icon: 'i-link', action: () => openLinkModal(ref) },
+      {
+        label: t(note.pinned ? '取消置顶' : '置顶'),
+        icon: 'i-tack',
+        action: () => togglePin(note),
+      },
+      { sep: true },
+      {
+        label: t('删除'),
+        icon: 'i-trash',
+        danger: true,
+        action: () => {
+          clearTimer();
+          removeMemo(note);
+        },
+      },
     ]);
   }
 
@@ -465,6 +484,16 @@ export function createMemos() {
     const ref = { note: memo };
     const card = el('div', 'memo');
     card.dataset.memoId = memo.id;
+    card.addEventListener('mousedown', (e) => {
+      if (e.button !== 2 || card.classList.contains('editing')) return;
+      e.preventDefault();
+    });
+    card.addEventListener('contextmenu', (e) => {
+      if (card.classList.contains('editing')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openMemoMenu(e, ref, card);
+    });
     const row = el('div', 'memo-row');
     const ta = el('textarea', 'memo-text');
     ta.value = memo.text;
@@ -504,62 +533,10 @@ export function createMemos() {
     });
 
     const timeEl = el('span', '', relTime(memo.updatedAt || memo.createdAt));
-    const actions = el('div', 'memo-actions');
-
-    const attachBtn = el('button', 'icon-btn sm memo-attach-btn');
-    attachBtn.title = t('添加附件');
-    attachBtn.setAttribute('aria-label', t('添加附件'));
-    attachBtn.appendChild(svgIcon('i-paperclip'));
-    attachBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (ref.note) openAttachMenu(e, ref);
-    });
-
-    const pinBtn = el('button', 'icon-btn sm');
-    pinBtn.classList.toggle('active', !!memo.pinned);
-    pinBtn.title = t(memo.pinned ? '取消置顶' : '置顶');
-    pinBtn.appendChild(svgIcon('i-tack'));
-    pinBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (ref.note) togglePin(ref.note);
-    });
-
-    const delBtn = el('button', 'icon-btn sm memo-del');
-    delBtn.title = t('删除');
-    delBtn.appendChild(svgIcon('i-trash'));
-    delBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      clearTimer();
-      if (ref.note) removeMemo(ref.note);
-    });
-    actions.append(attachBtn, pinBtn, delBtn);
-
-    const tintPop = el('div', 'memo-tint');
-    MEMO_TINTS.forEach(({ tint, label }) => {
-      const btn = el('button', tint ? 'tint-swatch' : 'tint-swatch tint-default');
-      btn.type = 'button';
-      btn.dataset.tint = tint;
-      btn.setAttribute('aria-label', t(label));
-      if (tint) {
-        const n = parseInt(tint.slice(1), 16);
-        btn.style.setProperty('--sw-rgb', `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`);
-      }
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (!ref.note) return;
-        applyTint(ref.note, tint, card, tintPop);
-      });
-      tintPop.appendChild(btn);
-    });
-    if (memo) {
-      applyCardTint(card, memo.tint);
-      markTint(tintPop, memo.tint);
-    }
+    applyCardTint(card, memo.tint);
 
     const meta = el('div', 'memo-meta memo-meta-view');
-    const tools = el('div', 'memo-hover-tools');
-    tools.append(tintPop, actions);
-    meta.append(timeEl, tools);
+    meta.append(timeEl);
     const tagBar = el('div', 'memo-meta memo-meta-edit');
     const tagHash = el('span', 'tag-hash');
     tagHash.appendChild(svgIcon('i-hash'));
@@ -571,7 +548,7 @@ export function createMemos() {
     tagBar.append(tagHash, chips, tagInput);
 
     const viewTags = el('div', 'memo-tags-view');
-    meta.insertBefore(viewTags, tools);
+    meta.appendChild(viewTags);
 
     const attachList = el('div', 'memo-attach-list');
 

@@ -243,29 +243,21 @@
   "{n} min before",
   "提前 {n} 分鐘"
  ],
- "子任务": [
-  "Subtasks",
-  "子任務"
- ],
- "添加子任务": [
-  "Add a subtask",
-  "新增子任務"
- ],
  "恢复": [
-  "Restore",
+  "Reset",
   "還原"
  ],
  "到期提醒": [
   "Due reminders",
   "到期提醒"
  ],
- "输入框支持快捷语法：明天 交周报 #工作 !高 会解析出日期、分组与优先级；编辑面板可补充到期时间、重复规则与提前提醒，并拆分子任务。": [
-  "Quick syntax in the input box: \"明天 交周报 #工作 !高\" parses the date, group and priority. The editor adds due time, repeat rules, reminders and subtasks.",
-  "輸入框支援快捷語法：明天 交週報 #工作 !高 會解析出日期、分組與優先級；編輯面板可補充到期時間、重複規則與提前提醒，並拆分子任務。"
+ "输入框支持快捷语法：明天 交周报 #工作 !高 会解析出日期、分组与优先级；编辑面板可补充到期时间、重复规则与提前提醒。": [
+  "Quick syntax in the input box: \"明天 交周报 #工作 !高\" parses the date, group and priority. The editor adds due time, repeat rules and reminders.",
+  "輸入框支援快捷語法：明天 交週報 #工作 !高 會解析出日期、分組與優先級；編輯面板可補充到期時間、重複規則與提前提醒。"
  ],
- "重复任务完成后会自动生成下一次，子任务重置为未完成；到提醒时间会弹出提示并播放提示音，可在设置 → 待办中关闭。": [
-  "Completing a recurring to-do creates the next occurrence and resets its subtasks. Reminders pop up and play a sound; disable them in Settings → To-dos.",
-  "重複任務完成後會自動產生下一次，子任務重置為未完成；到提醒時間會彈出提示並播放提示音，可在設定 → 待辦中關閉。"
+ "重复任务完成后会自动生成下一次；到提醒时间会弹出提示并播放提示音，可在设置 → 待办中关闭。": [
+  "Completing a recurring to-do creates the next occurrence. Reminders pop up and play a sound; disable them in Settings → To-dos.",
+  "重複任務完成後會自動產生下一次；到提醒時間會彈出提示並播放提示音，可在設定 → 待辦中關閉。"
  ],
  "点「批量」可多选待办，一次完成、改期、分组或删除。": [
   "Batch lets you select several to-dos and complete, reschedule, regroup or delete them at once.",
@@ -290,14 +282,6 @@
  "60 秒自动刷新": [
   "Auto refresh every 60s",
   "每 60 秒自動重新整理"
- ],
- "{n} 秒前": [
-  "{n}s ago",
-  "{n} 秒前"
- ],
- "加速刷新中": [
-  "Fast refresh",
-  "加速重新整理"
  ],
  "电量充满": [
   "Full charge",
@@ -359,11 +343,11 @@
   "Search title or note",
   "搜尋標題或備註"
  ],
-  "全部优先级": [
-    "All priorities",
-    "所有優先級"
-  ],
-  "排序失败": [
+ "全部优先级": [
+  "All priorities",
+  "所有優先級"
+ ],
+ "排序失败": [
   "Sort failed",
   "排序失敗"
  ],
@@ -379,11 +363,11 @@
   "Show note",
   "顯示備註"
  ],
-  "在待办标题下方显示备注摘要": [
-    "Show a note summary under the to-do title",
-    "在待辦標題下方顯示備註摘要"
-  ],
-  "日期": [
+ "在待办标题下方显示备注摘要": [
+  "Show a note summary under the to-do title",
+  "在待辦標題下方顯示備註摘要"
+ ],
+ "日期": [
   "Date",
   "日期"
  ],
@@ -450,10 +434,6 @@
  "外观": [
   "Appearance",
   "外觀"
- ],
- "恢复": [
-  "Reset",
-  "還原"
  ],
  "列数": [
   "Columns",
@@ -1555,10 +1535,10 @@
   "Usage and check-in",
   "用量與簽到"
  ],
-  "用量页汇总 Qoder、WorkBuddy、Trae 的额度、重置日期与更新时间，「刷新全部」重新读取，「一键签到」为支持的平台领取签到奖励。": [
-    "The Usage page summarises quota, reset date and last refresh for Qoder, WorkBuddy and Trae. “Refresh all” re-reads them, and “Check in all” claims the daily reward on platforms that support it.",
-    "用量頁彙總 Qoder、WorkBuddy、Trae 的額度、重設日期與更新時間，「刷新全部」重新讀取，「一鍵簽到」為支援的平台領取簽到獎勵。"
-  ],
+ "用量页汇总 Qoder、WorkBuddy、Trae 的额度、重置日期与更新时间，「刷新全部」重新读取，「一键签到」为支持的平台领取签到奖励。": [
+  "The Usage page summarises quota, reset date and last refresh for Qoder, WorkBuddy and Trae. “Refresh all” re-reads them, and “Check in all” claims the daily reward on platforms that support it.",
+  "用量頁彙總 Qoder、WorkBuddy、Trae 的額度、重設日期與更新時間，「刷新全部」重新讀取，「一鍵簽到」為支援的平台領取簽到獎勵。"
+ ],
  "快捷键与设置": [
   "Hotkey and settings",
   "快速鍵與設定"
@@ -1954,10 +1934,6 @@
  "图钉按钮仅在贴边自动隐藏开启时出现，钉住期间不会自动收起；取消钉住或重启后恢复自动隐藏。": [
   "The pin button appears only while edge auto-hide is on; a pinned panel never auto-collapses, and auto-hide resumes after you unpin or restart.",
   "圖釘按鈕僅在貼邊自動隱藏開啟時出現，釘住期間不會自動收合；取消釘住或重新啟動後恢復自動隱藏。"
- ],
- "托盘图标左键只唤出面板，不会收起；右键菜单提供显示或收起、钉住、贴边自动隐藏、开机自启、设置与退出。": [
-  "Left-clicking the tray icon only reveals the panel, never hides it. The right-click menu offers show/hide, pin, auto-hide at edge, start with Windows, Settings and Exit.",
-  "托盤圖示左鍵只喚出面板，不會收合；右鍵選單提供顯示或收合、釘住、貼邊自動隱藏、開機自啟、設定與退出。"
  ],
  "「刷新全部」会跳过未登录的平台；「一键签到」只为当天可领取的平台签到，没有可签到的平台时会提示。": [
   "Refresh all skips platforms that are not signed in; One-click check-in only claims rewards available today and shows a notice when there is nothing to claim.",
@@ -2495,10 +2471,6 @@
   "Hide platforms you do not need one by one under Settings → Usage.",
   "在設定 → 用量中可以逐個隱藏不想看到的平台。"
  ],
- "编辑时卡片底部有标签输入框，回车确认；正文里以 # 开头的词也会自动成为标签。静态展示时标签显示在时间行右侧，悬停淡出并换成取色、置顶与删除。顶部搜索框可同时匹配正文、标签与附件名称；结果中置顶的排前面，其余按更新时间倒序。": [
-  "While editing, a tag field sits at the bottom of the card — press Enter to confirm; words starting with # in the body also become tags. Idle cards show tags at the right of the time row, fading out on hover in favour of the color, pin and delete controls. The search box matches body text, tags and attachment names at once; pinned memos come first, the rest by update time.",
-  "編輯時卡片底部有標籤輸入框，Enter 確認；正文中以 # 開頭的詞也會自動成為標籤。靜態展示時標籤顯示在時間列右側，懸停淡出並換成取色、置頂與刪除。頂部搜尋框可同時比對正文、標籤與附件名稱；結果中置頂的排在前面，其餘依更新時間倒序。"
- ],
  "「+ 分组」新建收藏分类，双击分组标题改名，右键删除；分组标题右侧显示该组条目数。条目可以拖到其它分组，也能在组内调整顺序。": [
   "“+ Group” adds a collection; double-click its title to rename and right-click to delete. The item count shows next to the group title, and items can be dragged into other groups or reordered within one.",
   "「+ 分組」新增收藏分類，雙擊分組標題改名，右鍵刪除；分組標題右側顯示該組項目數。項目可以拖到其它分組，也能在組內調整順序。"
@@ -2531,9 +2503,9 @@
   "Added {n} attachment(s)",
   "已新增 {n} 個附件"
  ],
- "选择文件…": [
-  "Choose files…",
-  "選擇檔案…"
+ "添加文件…": [
+  "Add files…",
+  "新增檔案…"
  ],
  "添加链接…": [
   "Add link…",
@@ -2751,12 +2723,76 @@
   "Nothing due today\nAdd one to get started",
   "今天沒有到期的待辦\n新增一筆開始吧"
  ],
- "悬停速记时，时间行右端出现 9 个颜色点（含默认），可标记颜色；编辑过程中不显示。回形针按钮可添加图片、音频、视频、文本等文件或超链接，也可以把文件直接拖到速记卡片上；附件会复制到数据目录并随备份导出，单个附件的大小上限在「设置 → 速记」中调整，默认 200 MB。悬停附件条目会在文件名提示上方显示预览：图片看画面、文本看开头、视频取第 30 帧。在输入框按 Ctrl+V 可把剪贴板里的图片或文件直接存为附件。按 Ctrl+K 可直接定位到搜索框。": [
-  "Hovering a memo shows 9 color dots (including default) at the right end of the time row; they stay hidden while editing. The paperclip adds images, audio, video, text files or links, and files can also be dropped straight onto a memo card. Attachments are copied into the data folder and packed into backups; the per-file size limit lives under Settings → Memos and defaults to 200 MB. Hovering an attachment previews it above the filename tip: the picture for images, the opening lines for text and the 30th frame for videos. Press Ctrl+V in the input box to store clipboard images or files as attachments. Ctrl+K jumps to the search box.",
-  "懸停速記時，時間列右端出現 9 個顏色點（含預設），可標記顏色；編輯過程中不顯示。迴紋針按鈕可新增圖片、音訊、影片、文字等檔案或超連結，也可以把檔案直接拖到速記卡片上；附件會複製到資料目錄並隨備份匯出，單一附件的大小上限在「設定 → 速記」中調整，預設 200 MB。懸停附件項目會在檔名提示上方顯示預覽：圖片看畫面、文字看開頭、影片取第 30 幀。在輸入框按 Ctrl+V 可把剪貼簿中的圖片或檔案直接存為附件。按 Ctrl+K 可直接定位到搜尋框。"
- ],
  "文件过大，请改用拖入文件方式添加": [
   "File too large; drop it from Explorer instead",
   "檔案過大，請改用拖入檔案方式新增"
+ ],
+ "托盘图标左键只唤出面板，不会收起；右键菜单提供显示或收起、钉住、贴边自动隐藏、开机自启、设置、帮助与退出，其中帮助会直接打开本页。": [
+  "Left-clicking the tray icon only reveals the panel, never hides it. The right-click menu offers show/hide, pin, auto-hide at edge, start with Windows, Settings, Help and Exit; Help opens this page directly.",
+  "托盤圖示左鍵只喚出面板，不會收合；右鍵選單提供顯示或收合、釘住、貼邊自動隱藏、開機自啟、設定、說明與退出，其中說明會直接開啟本頁。"
+ ],
+ "编辑时卡片底部有标签输入框，回车确认；正文里以 # 开头的词也会自动成为标签。静态展示时标签显示在时间行右侧。顶部搜索框可同时匹配正文、标签与附件名称；结果中置顶的排前面，其余按更新时间倒序。": [
+  "While editing, a tag field sits at the bottom of the card — press Enter to confirm; words starting with # in the body also become tags. Idle cards show tags at the right of the time row. The search box matches body text, tags and attachment names at once; pinned memos come first, the rest by update time.",
+  "編輯時卡片底部有標籤輸入框，Enter 確認；正文中以 # 開頭的詞也會自動成為標籤。靜態展示時標籤顯示在時間列右側。頂部搜尋框可同時比對正文、標籤與附件名稱；結果中置頂的排在前面，其餘依更新時間倒序。"
+ ],
+ "非编辑状态下右键卡片会打开速记菜单：顶部一排 9 个色块（含默认）可直接标记颜色，往下依次是「添加文件…」「添加链接…」「置顶」与「删除」。左键点击正文才进入编辑；编辑状态下右键正文弹出的是撤销、复制、粘贴等文本菜单，不会打开速记菜单。": [
+  "Right-clicking a card while it is not being edited opens the memo menu: a row of 9 color swatches (including default) sits on top for tagging colors, followed by Add files…, Add link…, Pin and Delete. Only a left click on the body starts editing; while editing, right-clicking the body shows the usual undo/copy/paste text menu instead of the memo menu.",
+  "非編輯狀態下右鍵卡片會開啟速記選單：頂部一排 9 個色塊（含預設）可直接標記顏色，往下依序是「新增檔案…」「新增連結…」「置頂」與「刪除」。左鍵點擊正文才進入編輯；編輯狀態下右鍵正文彈出的是復原、複製、貼上等文字選單，不會開啟速記選單。"
+ ],
+ "「添加文件…」可添加图片、音频、视频、文本等文件，「添加链接…」可添加超链接，也可以把文件直接拖到速记卡片上；附件会复制到数据目录并随备份导出，单个附件的大小上限在「设置 → 速记」中调整，默认 200 MB。悬停附件条目会在文件名提示上方显示预览：图片看画面、文本看开头、视频取第 30 帧。在输入框按 Ctrl+V 可把剪贴板里的图片或文件直接存为附件。按 Ctrl+K 可直接定位到搜索框。": [
+  "Add files… attaches images, audio, video, text and other files, while Add link… adds a hyperlink; files can also be dropped straight onto a memo card. Attachments are copied into the data folder and packed into backups; the per-file size limit lives under Settings → Memos and defaults to 200 MB. Hovering an attachment previews it above the filename tip: the picture for images, the opening lines for text and the 30th frame for videos. Press Ctrl+V in the input box to store clipboard images or files as attachments. Ctrl+K jumps to the search box.",
+  "「新增檔案…」可新增圖片、音訊、影片、文字等檔案，「新增連結…」可新增超連結，也可以把檔案直接拖到速記卡片上；附件會複製到資料目錄並隨備份匯出，單一附件的大小上限在「設定 → 速記」中調整，預設 200 MB。懸停附件項目會在檔名提示上方顯示預覽：圖片看畫面、文字看開頭、影片取第 30 幀。在輸入框按 Ctrl+V 可把剪貼簿中的圖片或檔案直接存為附件。按 Ctrl+K 可直接定位到搜尋框。"
+ ],
+ "优先级用三根竖条表示，亮起的条数越多等级越高（三根为高、两根为中、一根为低）。日期文字只表示到期状态：红色加粗是逾期，蓝色是今天到期，灰色是未来日期。": [
+  "Priority is shown as three vertical bars — the more bars lit, the higher the level (three for high, two for medium, one for low). Date text only reflects due status: red and bold means overdue, blue means due today, grey means a future date.",
+  "優先級以三根直條表示，亮起的條數越多等級越高（三根為高、兩根為中、一根為低）。日期文字只表示到期狀態：紅色加粗為逾期，藍色為今天到期，灰色為未來日期。"
+ ],
+ "低": [
+  "Low",
+  "低"
+ ],
+ "中": [
+  "Medium",
+  "中"
+ ],
+ "高": [
+  "High",
+  "高"
+ ],
+ "清除日期": [
+  "Clear date",
+  "清除日期"
+ ],
+ "退出": [
+  "Quit",
+  "結束"
+ ],
+ "新建待办": [
+  "New to-do",
+  "新增待辦"
+ ],
+ "标题": [
+  "Title",
+  "標題"
+ ],
+ "改期日期": [
+  "Reschedule date",
+  "改期日期"
+ ],
+ "编辑": [
+  "Edit",
+  "編輯"
+ ],
+ "今天只显示今天到期；本周按自然周统计未完成；未完成包含逾期、无日期与未来任务，有逾期时分类角标会红色提示；已完成按完成时间倒序，默认显示最近 50 条，可展开更早。": [
+  "Today shows only what is due today; This week counts unfinished items within the current calendar week; Unfinished covers overdue, undated and future items, and the category badge turns red when anything is overdue; Done sorts by completion time, newest first, showing the latest 50 by default with older ones expandable.",
+  "今天只顯示今天到期；本週依自然週統計未完成；未完成包含逾期、無日期與未來任務，有逾期時分類角標會紅色提示；已完成依完成時間倒序，預設顯示最近 50 筆，可展開更早。"
+ ],
+ "点工具栏的 ＋ 打开新建表单，创建前即可设置备注、优先级、日期与时间、重复与提醒；点标题可再次编辑，右键待办可快捷改期与优先级。": [
+  "Tap ＋ in the toolbar to open the new-to-do form: set the note, priority, date and time, repeat and reminder before creating. Tap the title to edit again, or right-click a to-do to quickly reschedule or change its priority.",
+  "點工具列的 ＋ 開啟新建表單，建立前即可設定備註、優先級、日期與時間、重複與提醒；點標題可再次編輯，右鍵待辦可快速改期與優先級。"
+ ],
+ "点批量图标可多选待办，一次完成、改期或删除。": [
+  "The batch icon lets you select several to-dos and complete, reschedule or delete them in one go.",
+  "點批次圖示可多選待辦，一次完成、改期或刪除。"
  ]
 }

@@ -299,17 +299,59 @@ export function toast(message, opts) {
   toastTimer = setTimeout(() => node.classList.remove('show'), options.duration || 1900);
 }
 
-export function closeContextMenu() {
-  const existing = document.querySelector('.ctx-menu');
-  if (existing) existing.remove();
+let ctxDismiss = null;
+
+function teardownCtxDismiss() {
+  if (!ctxDismiss) return;
+  document.removeEventListener('mousedown', ctxDismiss.onDown, true);
+  window.removeEventListener('blur', ctxDismiss.onBlur);
+  document.removeEventListener('visibilitychange', ctxDismiss.onBlur);
+  ctxDismiss = null;
 }
 
-export function openContextMenu(x, y, items) {
-  closeContextMenu();
-  const menu = el('div', 'ctx-menu');
+export function closeContextMenu() {
+  teardownCtxDismiss();
+  document.querySelectorAll('.ctx-menu').forEach((node) => node.remove());
+}
+
+function runMenuAction(fn) {
+  try {
+    const result = fn();
+    if (result && typeof result.catch === 'function') {
+      result.catch((err) => toast(String(err).replace(/^Error:\s*/, '')));
+    }
+  } catch (err) {
+    toast(String(err).replace(/^Error:\s*/, ''));
+  }
+}
+
+function buildMenuItems(menu, items) {
   items.forEach((item) => {
     if (item.sep) {
       menu.appendChild(el('div', 'sep'));
+      return;
+    }
+    if (item.swatches) {
+      const row = el('div', 'ctx-swatches');
+      item.swatches.forEach((sw) => {
+        const chip = el('button', 'tint-swatch' + (sw.tint ? '' : ' tint-default') + (sw.active ? ' active' : ''));
+        chip.type = 'button';
+        chip.title = sw.label;
+        chip.setAttribute('aria-label', sw.label);
+        chip.dataset.tint = sw.tint || '';
+        if (sw.tint) {
+          const n = parseInt(sw.tint.slice(1), 16);
+          chip.style.setProperty('--sw-rgb', `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`);
+        }
+        chip.addEventListener('mousedown', (e) => e.preventDefault());
+        chip.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeContextMenu();
+          runMenuAction(() => item.onPick(sw.tint));
+        });
+        row.appendChild(chip);
+      });
+      menu.appendChild(row);
       return;
     }
     const btn = el('button', item.danger ? 'danger' : '');
@@ -321,28 +363,31 @@ export function openContextMenu(x, y, items) {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       closeContextMenu();
-      try {
-        const result = item.action();
-        if (result && typeof result.catch === 'function') {
-          result.catch((err) => toast(String(err).replace(/^Error:\s*/, '')));
-        }
-      } catch (err) {
-        toast(String(err).replace(/^Error:\s*/, ''));
-      }
+      runMenuAction(item.action);
     });
     menu.appendChild(btn);
   });
+}
+
+export function openContextMenu(x, y, items) {
+  closeContextMenu();
+  const menu = el('div', 'ctx-menu');
+  buildMenuItems(menu, items);
   menu.style.left = '0px';
   menu.style.top = '0px';
   document.body.appendChild(menu);
   const rect = menu.getBoundingClientRect();
   menu.style.left = Math.max(4, Math.min(x, window.innerWidth - rect.width - 6)) + 'px';
   menu.style.top = Math.max(4, Math.min(y, window.innerHeight - rect.height - 6)) + 'px';
-  const dismiss = (e) => {
-    if (!menu.contains(e.target)) {
-      closeContextMenu();
-      document.removeEventListener('mousedown', dismiss, true);
-    }
+  const onDown = (e) => {
+    if (!menu.contains(e.target)) closeContextMenu();
   };
-  setTimeout(() => document.addEventListener('mousedown', dismiss, true), 0);
+  const onBlur = () => closeContextMenu();
+  ctxDismiss = { onDown, onBlur };
+  setTimeout(() => {
+    if (!ctxDismiss || ctxDismiss.onDown !== onDown) return;
+    document.addEventListener('mousedown', onDown, true);
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onBlur);
+  }, 0);
 }

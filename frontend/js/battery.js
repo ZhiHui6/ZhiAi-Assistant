@@ -5,6 +5,17 @@ const ROLE = { keyboard: '键盘', mouse: '鼠标' };
 const AUTO_REFRESH_MS = 60000;
 const BOOST_MS = 120000;
 
+function updatedTime(value) {
+  if (!value) return '';
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  const clock = pad(at.getHours()) + ':' + pad(at.getMinutes()) + ':' + pad(at.getSeconds());
+  const now = new Date();
+  if (at.toDateString() === now.toDateString()) return clock;
+  return pad(at.getMonth() + 1) + '-' + pad(at.getDate()) + ' ' + clock;
+}
+
 function batteryChanged(previous, next) {
   const before = new Map();
   (previous.devices || []).forEach((device) => {
@@ -55,14 +66,8 @@ export function createBattery() {
       hintEl.textContent = t('读取失败，点刷新重试');
       return;
     }
-    const at = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
-    if (!at || Number.isNaN(at)) {
-      hintEl.textContent = t('读取键盘与鼠标电量');
-      return;
-    }
-    const seconds = Math.max(0, Math.floor((Date.now() - at) / 1000));
-    const mode = Date.now() < boostUntil ? t('加速刷新中') : t('60 秒自动刷新');
-    hintEl.textContent = t('更新于') + ' ' + tp('{n} 秒前', { n: seconds }) + ' · ' + mode;
+    const time = updatedTime(state.updatedAt);
+    hintEl.textContent = time ? t('更新于') + ' ' + time : t('读取键盘与鼠标电量');
   }
 
   function renderCard(device) {
@@ -91,7 +96,10 @@ export function createBattery() {
         toast(String(err).replace(/^Error:\s*/, ''));
       }
     });
-    title.appendChild(nameEl);
+    const nameRow = el('div', 'battery-name-row');
+    nameRow.appendChild(nameEl);
+    nameRow.appendChild(el('span', 'battery-type-tag', roleLabel(device.kind)));
+    title.appendChild(nameRow);
     if (subtitle) {
       title.appendChild(el('div', 'battery-role', subtitle));
     }
@@ -198,14 +206,19 @@ export function createBattery() {
 
   refreshBtn.addEventListener('click', () => refresh(true));
   onLocaleChange(render);
-  setInterval(() => {
-    if (hintEl && hintEl.offsetParent !== null) syncHint();
-  }, 1000);
 
   function refresh(force) {
     if (force) boostUntil = Date.now() + BOOST_MS;
     load(true);
   }
 
-  return { refresh, tick };
+  function activate() {
+    if (loaded && !failed && Date.now() - lastQueryAt < AUTO_REFRESH_MS) {
+      render();
+      return;
+    }
+    refresh(true);
+  }
+
+  return { refresh, activate, tick };
 }

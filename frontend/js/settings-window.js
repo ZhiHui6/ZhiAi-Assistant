@@ -1114,6 +1114,7 @@ function switchPage(name) {
   pageButtons.forEach((item) => {
     item.classList.toggle('active', item.dataset.page === name);
   });
+  if (name !== 'settings') navItems.forEach((item) => item.classList.remove('active'));
   Object.keys(pages).forEach((key) => {
     pages[key].hidden = key !== name;
   });
@@ -1184,6 +1185,7 @@ async function installUpdate() {
 
 function setActiveNav(id) {
   navItems.forEach((item) => item.classList.toggle('active', item.dataset.target === id));
+  pageButtons.forEach((item) => item.classList.remove('active'));
 }
 
 navEl.addEventListener('click', (e) => {

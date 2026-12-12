@@ -40,6 +40,7 @@ const (
 	menuToggle = iota + 1
 	menuPin
 	menuSettings
+	menuHelp
 	menuAutostart
 	menuEdge
 	menuQuit
@@ -509,8 +510,9 @@ func (a *App) Startup(ctx context.Context) {
 	settings := a.GetSettings()
 	i18n.Set(resolveLanguage(settings.Language))
 	if a.settingsOnly {
+		a.applySettingsWindowSize()
 		a.CenterSettingsWindow()
-		time.AfterFunc(2*time.Second, a.showSettingsWindow)
+		a.showSettingsWindow()
 		go a.watchSettingsNav()
 		return
 	}
@@ -710,6 +712,7 @@ func (a *App) trayMenu() []platform.MenuItem {
 		{ID: menuEdge, Label: i18n.T("贴边自动隐藏"), Checked: info.EdgeEnabled},
 		{ID: menuAutostart, Label: i18n.T("开机自启"), Checked: platform.AutostartEnabled()},
 		{ID: menuSettings, Label: i18n.T("设置…")},
+		{ID: menuHelp, Label: i18n.T("帮助")},
 		{Separator: true},
 		{ID: menuQuit, Label: i18n.T("退出")},
 	}
@@ -723,6 +726,8 @@ func (a *App) menuCommand(id int) {
 		a.window.TogglePin()
 	case menuSettings:
 		_ = a.OpenSettingsWindow()
+	case menuHelp:
+		_ = a.ShowSettingsPage("help")
 	case menuAutostart:
 		enabled := platform.AutostartEnabled()
 		_ = platform.SetAutostart(!enabled)
