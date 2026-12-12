@@ -18,6 +18,9 @@ type PeripheralBattery struct {
 	Percent    int
 	Charging   bool
 	Supported  bool
+	Source     string
+	Freshness  string
+	Online     bool
 }
 
 type hidInterface struct {
@@ -42,6 +45,8 @@ type peripheralGroup struct {
 	productID       uint16
 	hasKeyboard     bool
 	hasMouse        bool
+	path            string
+	featureLen      int
 	vendorPath      string
 	vendorInputLen  int
 	vendorOutputLen int
@@ -199,19 +204,28 @@ func ReadPeripheralBatteries() []PeripheralBattery {
 		if kind == "" {
 			continue
 		}
-		percent, charging := -1, false
-		if group.vendorPath != "" {
-			percent, charging = queryEvisionBattery(group.vendorPath, group.vendorInputLen, group.vendorOutputLen)
+		ref := &batteryDeviceRef{
+			VendorID:        group.vendorID,
+			ProductID:       group.productID,
+			UsagePage:       hidUsagePageGenericDesktop,
+			HardwareID:      group.hardwareID(),
+			Path:            group.path,
+			Name:            group.displayName(),
+			DevInst:         0,
+			FeatureLen:      group.featureLen,
+			InputLen:        group.vendorInputLen,
+			OutputLen:       group.vendorOutputLen,
+			GenericPercent:  group.btBattery,
+			GenericCharging: false,
 		}
-		if percent < 0 && group.featureBatt >= 0 {
-			percent = group.featureBatt
+		if ref.GenericPercent < 0 {
+			ref.GenericPercent = group.featureBatt
 		}
-		if percent < 0 && group.vendorID == 0x25a7 && group.productID == 0x2420 {
-			percent = vendorBatteryLevel(group.vendorID, group.productID)
-		}
-		if percent < 0 && group.btBattery >= 0 {
-			percent = group.btBattery
-			charging = false
+		ref.VendorPath = group.vendorPath
+		percent, charging, source := readBatteryViaProviders(ref)
+		freshness, online := "unknown", false
+		if percent >= 0 {
+			freshness, online = "live", true
 		}
 		devices = append(devices, PeripheralBattery{
 			Kind:       kind,
@@ -221,6 +235,9 @@ func ReadPeripheralBatteries() []PeripheralBattery {
 			Percent:    percent,
 			Charging:   charging,
 			Supported:  percent >= 0,
+			Source:     source,
+			Freshness:  freshness,
+			Online:     online,
 		})
 	}
 
@@ -250,9 +267,17 @@ func (g *peripheralGroup) add(item hidInterface) {
 	}
 	if item.usagePage == hidUsagePageGenericDesktop && item.usage == hidUsageKeyboard {
 		g.hasKeyboard = true
+		if g.path == "" && item.path != "" {
+			g.path = item.path
+			g.featureLen = item.featureLen
+		}
 	}
 	if item.usagePage == hidUsagePageGenericDesktop && item.usage == hidUsageMouse {
 		g.hasMouse = true
+		if g.path == "" && item.path != "" {
+			g.path = item.path
+			g.featureLen = item.featureLen
+		}
 	}
 	if item.usagePage == evisionUsagePage && item.usage == evisionBatteryUsage && item.path != "" {
 		g.vendorPath = item.path
@@ -796,4 +821,25 @@ func systemInputIdle() time.Duration {
 	tick, _, _ := procGetTickCount64.Call()
 	idle := uint32(uint64(tick) - uint64(info.dwTime))
 	return time.Duration(idle) * time.Millisecond
+}
+
+func readFeatureByte(path string, featureLen, offset int) int {
+	if path == "" || featureLen < 3 || offset < 0 || offset >= featureLen {
+		return -1
+	}
+	name, err := syscall.UTF16PtrFromString(path)
+	if err != nil {
+		return -1
+	}
+	handle, err := syscall.CreateFile(name, 0, syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		return -1
+	}
+	defer syscall.CloseHandle(handle)
+	buf := make([]byte, featureLen)
+	ok, _, _ := procHidDGetFeature.Call(uintptr(handle), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	if ok == 0 {
+		return -1
+	}
+	return int(buf[offset])
 }

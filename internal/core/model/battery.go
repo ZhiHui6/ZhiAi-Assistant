@@ -10,6 +10,9 @@ type PeripheralBattery struct {
 	Percent    int    `json:"percent"`
 	Charging   bool   `json:"charging"`
 	Supported  bool   `json:"supported"`
+	Source     string `json:"source"`
+	Freshness  string `json:"freshness"`
+	Online     bool   `json:"online"`
 }
 
 type BatteryState struct {

@@ -57,7 +57,10 @@ export namespace model {
 	    percent: number;
 	    charging: boolean;
 	    supported: boolean;
-	
+	    source: string;
+	    freshness: string;
+	    online: boolean;
+
 	    static createFrom(source: any = {}) {
 	        return new PeripheralBattery(source);
 	    }
@@ -71,6 +74,9 @@ export namespace model {
 	        this.percent = source["percent"];
 	        this.charging = source["charging"];
 	        this.supported = source["supported"];
+	        this.source = source["source"];
+	        this.freshness = source["freshness"];
+	        this.online = source["online"];
 	    }
 	}
 	export class BatteryState {

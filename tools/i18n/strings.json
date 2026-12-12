@@ -119,6 +119,18 @@
   "Connected",
   "已連線"
  ],
+ "休眠或未响应": [
+  "Asleep / no response",
+  "休眠或未回應"
+ ],
+ "上次读数": [
+  "Last reading",
+  "上次讀數"
+ ],
+ "Device rule": [
+  "Device rule",
+  "裝置規則"
+ ],
  "立即刷新": [
   "Refresh now",
   "立即重新整理"

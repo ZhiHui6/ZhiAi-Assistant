@@ -46,6 +46,9 @@ func (s *Battery) mergeLastGood(devices []platform.PeripheralBattery) []platform
 				device.Percent = prev.Percent
 				device.Charging = prev.Charging
 				device.Supported = true
+				device.Source = prev.Source
+				device.Freshness = "cached"
+				device.Online = false
 			}
 		}
 		if device.Supported {
@@ -57,6 +60,9 @@ func (s *Battery) mergeLastGood(devices []platform.PeripheralBattery) []platform
 				Percent:    device.Percent,
 				Charging:   device.Charging,
 				Supported:  device.Supported,
+				Source:     device.Source,
+				Freshness:  device.Freshness,
+				Online:     device.Online,
 			}
 		}
 		out = append(out, device)
@@ -85,6 +91,9 @@ func (s *Battery) Read(force bool) model.BatteryState {
 			Percent:    device.Percent,
 			Charging:   device.Charging,
 			Supported:  device.Supported,
+			Source:     device.Source,
+			Freshness:  device.Freshness,
+			Online:     device.Online,
 		})
 	}
 	s.cached = state

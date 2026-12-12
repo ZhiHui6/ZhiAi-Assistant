@@ -68,7 +68,7 @@ export function createBattery() {
   function renderCard(device) {
     const role = roleLabel(device.kind);
     const name = device.name || role;
-    const meta = [device.hardwareId, device.protocol].filter(Boolean).join(' · ');
+    const meta = [device.hardwareId, device.protocol, device.source ? t(device.source) : ''].filter(Boolean).join(' · ');
     const subtitle = meta || (device.name ? role : '');
     const card = el('div', 'battery-card');
     card.dataset.kind = device.kind;
@@ -114,7 +114,7 @@ export function createBattery() {
     const foot = el('div', 'battery-card-foot');
     const connected = el('span', 'battery-connected');
     connected.appendChild(el('i', 'battery-dot'));
-    connected.appendChild(el('span', '', t('已连接')));
+    connected.appendChild(el('span', '', device.online === false ? t('休眠或未响应') : t('已连接')));
     foot.appendChild(connected);
     if (!supported) {
       foot.appendChild(el('span', 'battery-state', t('未提供电量')));
@@ -133,6 +133,7 @@ export function createBattery() {
     } else {
       foot.appendChild(el('span', 'battery-state low', t('电量偏低')));
     }
+    if (device.freshness === 'cached') foot.appendChild(el('span', 'battery-state', t('上次读数')));
     card.appendChild(foot);
     return card;
   }
