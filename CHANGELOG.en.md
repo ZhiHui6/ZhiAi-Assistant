@@ -10,10 +10,26 @@
 - Todos interface fully reworked: a pro creation form sets notes, priority, date, time, repeat, reminder, group and subtasks in one go; filters stay pinned to the top bar; a right-click context menu manages todo entries.
 - Quick launch enhancements: more launch options and reorderable entries.
 - New app and tray icons.
+- Todos gain a "This month" filter with its own count, completing the monthly view.
+- The todo context menu is now a full editing panel: title, notes, priority, date, time, repeat and reminder can all be changed at once, with a custom date-time picker; completion is also a right-click action.
+- New "Progress Remaining / Used" option in Settings lets you switch the usage progress metric, persisted across restarts.
+- Battery queries moved to a layered provider chain that prefers generic detection first: generic Windows / Bluetooth / HID probing comes first, with EVision, ROYALAXE and other vendor drivers claiming devices as fallback. Source, freshness and online status are now shown.
+- ROYALAXE keyboards now read battery through the vendor driver's local service, which is started automatically when not running.
+- The tray right-click menu gains a Help entry that opens the help page in Settings directly.
 
 ### Changed
 
 - Many more English and Traditional Chinese strings, switching languages now applies instantly.
+- Memo card actions moved into the context menu: changing color, adding files / links, pinning and deleting no longer occupy hover buttons; the context menu supports color-swatch rows with a unified look.
+- Todo priority is now shown as three level bars, and date colors only indicate overdue or today.
+- The battery page refreshes adaptively: polling speeds up when entering the page, on manual refresh or when the battery changes, then falls back to 60 seconds when idle to reduce device load. The footer shows the relative update time and the current refresh mode.
+- Filter tag colors and hover states are unified, and context menus switched to opaque solid backgrounds.
+- Fine-tuned the help page typography (font sizes and line height).
+
+### Fixed
+
+- Fixed the usage progress not refreshing after switching the progress metric.
+- Fixed double highlighting between settings navigation groups and pages.
 
 ## [1.2.1]
 

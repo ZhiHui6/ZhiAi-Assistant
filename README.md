@@ -2,7 +2,7 @@
   <img src="build/appicon.png" width="40" alt="ZhiAi Assistant app icon"> ZhiAi Assistant
 </h1>
 
-<p align="center">A <b>Windows</b> desktop sidebar docked to the screen edge — calendar, todos, memos, shelf, quick launch, timers and usage quotas in one panel</p>
+<p align="center">A <b>Windows</b> desktop sidebar docked to the screen edge — calendar, todos, memos, shelf, quick launch, timers, usage quotas and battery in one panel</p>
 
 <p align="center">English · <a href="README.zh.md">简体中文</a></p>
 
@@ -62,9 +62,10 @@ A month grid pinned to the top of the panel, with previous/next month navigation
 
 ### 2. Todos
 
-Filter by Today, This Week, Overdue, Unfinished and Completed, each with its own count. Overdue items are highlighted, and the week's plan is clear at a glance.
+Filter by Today, This Week, This Month, Overdue, Unfinished and Completed, each with its own count. Overdue items are highlighted, and the week's and month's plans are clear at a glance.
 
 - **Quick entry**: press Enter to add; while editing, `Enter` saves and `Esc` cancels.
+- **Full editing via right-click**: title, notes, priority, date, time, repeat and reminder can all be changed at once from the context menu; completion is also a right-click action.
 - **Undo a delete**: deletions can be undone within 4 seconds.
 
 ### 3. Timers
@@ -88,6 +89,7 @@ Schedule a shutdown by minute countdown or at a specific time; a confirmation st
 Click New to create a memo that is saved immediately and opened for editing; it auto-saves when you pause, without interrupting your flow.
 
 - `#tag` grouping, full-text search, pinning and 9 color markers.
+- Card actions moved into the context menu: change color, add files / links, pin and delete, without occupying hover buttons.
 - Attach images, audio, video, text files or links with the paperclip button, or drop files straight onto a memo card. Attachments are copied into the data folder and included in backups.
 - `Enter` ends editing, `Ctrl+Enter` starts a new paragraph, `Shift+Enter` inserts a line break.
 
@@ -105,7 +107,7 @@ The app dock below the calendar. Shortcuts dropped into the quick-launch area be
 - Categories, a fixed N×N grid, adjustable column/row count, icon size and label visibility.
 - Hide the whole block, or switch to horizontal scrolling to fit more apps.
 
-> **Account Usage**
+> **Usage & Devices**
 
 ### 8. Usage
 
@@ -113,8 +115,17 @@ Aggregates quotas, reset dates and last-updated times for Qoder, WorkBuddy and T
 
 - **One-click check-in**: automatic check-in runs once a day, with up to 3 retries on failure.
 - **Show only what you need**: hide Qoder, WorkBuddy or Trae individually in Settings.
+- **Switchable progress metric**: choose between Remaining and Used for the usage progress in Settings.
 - **Sign-in**: Qoder / Trae reuse the login state saved by the local client; WorkBuddy authorizes in a browser inside the card.
 - A first-visit confirmation is shown on the Usage page; credentials are encrypted at the Windows user level (DPAPI).
+
+### 9. Battery
+
+Shows the battery level of the connected keyboard and mouse. It reads when you switch to the battery page, auto-refreshes every 60 seconds, and reads immediately when you click Refresh.
+
+- **Adaptive refresh**: polling speeds up when entering the page, on manual refresh or when the battery changes, then falls back when idle to reduce device load; auto-refresh only runs while the panel is expanded and the battery page is visible.
+- **Layered detection**: generic Windows / Bluetooth / HID probing comes first, with EVision, ROYALAXE and other vendor drivers as per-device fallback; the data source and update status are shown.
+- Devices that do not report battery are marked "No battery info"; querying 2.4G wireless devices waits for the keyboard and mouse to idle briefly, and results are cached for 30 seconds.
 
 ## Install & Build
 
@@ -170,7 +181,7 @@ The app only goes online to refresh statutory holidays (`timor.tech`), read quot
 ```
 main.go                  Entry point and Wails setup (sidebar / settings window)
 internal/buildinfo/      App name, version and repository URL
-internal/core/           Domain modules: calendar/holidays, memos, todos, shelf, mounts, quick launch, timers, usage
+internal/core/           Domain modules: calendar/holidays, memos, todos, shelf, mounts, quick launch, timers, usage, battery
 internal/i18n/           UI languages
 internal/platform/       Win32 window shell, tray, hotkeys, notifications, dialogs, autostart
 internal/service/        Frontend bindings, settings, backup and update logic
