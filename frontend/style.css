@@ -1779,6 +1779,22 @@ input::placeholder { color: var(--text-faint); }
 .chip:hover { color: var(--text); background: var(--card); }
 .chip.active { background: var(--accent-soft); color: #cfe0ff; border-color: rgba(110, 168, 255, 0.35); }
 .chip.ghost { border-style: dashed; }
+.date-chip-close {
+  margin-left: 4px;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--stroke);
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.date-chip-close:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.3); background: var(--card); }
 
 .todo-scopes-row {
   display: flex;
@@ -1808,22 +1824,31 @@ input::placeholder { color: var(--text-faint); }
 #todoScopes::-webkit-scrollbar { display: none; }
 .todo-scroll-btn {
   flex: 0 0 auto;
-  width: 18px;
-  height: 28px;
+  width: 15px;
+  height: 27px;
   border-radius: 4px;
   border: 1px solid var(--stroke);
   background: var(--card);
   color: var(--text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
   cursor: pointer;
   transition: all 0.15s ease;
+  padding: 0;
 }
+.todo-scroll-arrow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+}
+.todo-scroll-arrow.right { transform: translate(calc(-50% - 2px), -50%) rotate(-45deg); }
+.todo-scroll-arrow.left { transform: translate(calc(-50% + 2px), -50%) rotate(135deg); }
 .todo-scroll-btn:hover { color: var(--text); background: var(--card-hover); }
 .todo-scroll-btn:active { background: var(--accent-soft); color: var(--accent); }
 .todo-scroll-btn[hidden] { display: none; }
-.todo-scroll-btn .icon { width: 14px; height: 14px; }
 #todoScopes .chip { padding: 4px 8px; flex: 0 0 auto; white-space: nowrap; }
 .chip-count { margin-left: 3px; font-size: 9.5px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .chip.active .chip-count { color: inherit; }

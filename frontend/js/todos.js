@@ -11,6 +11,7 @@ export function createTodos({ onChanged }) {
   const scopesEl = document.getElementById('todoScopes');
   const scrollLeftBtn = document.getElementById('todoScrollLeft');
   const scrollRightBtn = document.getElementById('todoScrollRight');
+  let scrollBtnSpace = 21;
   const dateChip = document.getElementById('dateChip');
   const newPanel = document.getElementById('todoNewPanel');
   const newBtn = document.getElementById('todoNewBtn');
@@ -80,8 +81,13 @@ export function createTodos({ onChanged }) {
   function updateScrollButtons() {
     const max = scopesEl.scrollWidth - scopesEl.clientWidth;
     const hasOverflow = max > 1;
+    if (!scrollRightBtn.hidden) {
+      const gap = parseFloat(getComputedStyle(scopesEl.parentElement).gap) || 4;
+      scrollBtnSpace = scrollRightBtn.offsetWidth + gap;
+    }
     scrollLeftBtn.hidden = !hasOverflow || scopesEl.scrollLeft <= 1;
-    scrollRightBtn.hidden = !hasOverflow || scopesEl.scrollLeft >= max - 1;
+    const rightThreshold = scrollRightBtn.hidden ? max : max - scrollBtnSpace;
+    scrollRightBtn.hidden = !hasOverflow || scopesEl.scrollLeft >= rightThreshold - 1;
   }
 
   async function load(keepScroll) {
@@ -717,15 +723,26 @@ export function createTodos({ onChanged }) {
 
   scopesEl.addEventListener('scroll', updateScrollButtons, { passive: true });
   scrollLeftBtn.addEventListener('click', () => {
-    scopesEl.scrollBy({ left: -scopesEl.clientWidth * 0.8, behavior: 'smooth' });
+    const step = Math.min(scopesEl.clientWidth, scopesEl.scrollLeft);
+    scopesEl.scrollBy({ left: -step, behavior: 'smooth' });
   });
   scrollRightBtn.addEventListener('click', () => {
-    scopesEl.scrollBy({ left: scopesEl.clientWidth * 0.8, behavior: 'smooth' });
+    const max = scopesEl.scrollWidth - scopesEl.clientWidth;
+    const step = Math.min(scopesEl.clientWidth, max - scopesEl.scrollLeft);
+    scopesEl.scrollBy({ left: step, behavior: 'smooth' });
   });
 
   scopesEl.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
-    if (!chip || !chip.dataset.scope || chip.id === 'dateChip') return;
+    if (!chip) return;
+    if (chip.id === 'dateChip') {
+      if (e.target.closest('.date-chip-close')) {
+        applyScope(scope);
+        load();
+      }
+      return;
+    }
+    if (!chip.dataset.scope) return;
     applyScope(chip.dataset.scope);
     load();
   });
@@ -753,7 +770,7 @@ export function createTodos({ onChanged }) {
       if (dateStr) {
         dateFilter = dateStr;
         dateChip.hidden = false;
-        dateChip.textContent = `${dateStr.slice(5)} ×`;
+        dateChip.innerHTML = `${dateStr.slice(5)} <span class="date-chip-close"><svg width="6" height="6" viewBox="0 0 6 6"><path d="M1 1l4 4M5 1l-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg></span>`;
         [...scopesEl.querySelectorAll('.chip')].forEach((c) => c.classList.remove('active'));
       } else {
         applyScope(scope);
