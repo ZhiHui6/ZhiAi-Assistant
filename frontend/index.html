@@ -241,6 +241,7 @@
           </div>
         </div>
         <div class="todo-scopes-row">
+          <button class="todo-scroll-btn" id="todoScrollLeft" hidden><svg class="icon"><use href="#i-left"/></svg></button>
           <div class="chips" id="todoScopes">
             <button class="chip active" data-scope="today">今天<span class="chip-count"></span></button>
             <button class="chip" data-scope="week">本周<span class="chip-count"></span></button>
@@ -249,6 +250,7 @@
             <button class="chip" data-scope="done">已完成<span class="chip-count"></span></button>
             <button class="chip ghost" id="dateChip" hidden></button>
           </div>
+          <button class="todo-scroll-btn" id="todoScrollRight" hidden><svg class="icon"><use href="#i-right"/></svg></button>
         </div>
         <div class="list" id="todoList"></div>
         <div class="tmenu" id="todoCtxMenu" hidden></div>

@@ -9,6 +9,8 @@ export function createTodos({ onChanged }) {
   const remindEl = document.getElementById('todoNewRemind');
   const listEl = document.getElementById('todoList');
   const scopesEl = document.getElementById('todoScopes');
+  const scrollLeftBtn = document.getElementById('todoScrollLeft');
+  const scrollRightBtn = document.getElementById('todoScrollRight');
   const dateChip = document.getElementById('dateChip');
   const newPanel = document.getElementById('todoNewPanel');
   const newBtn = document.getElementById('todoNewBtn');
@@ -72,6 +74,14 @@ export function createTodos({ onChanged }) {
     [...scopesEl.querySelectorAll('.chip')].forEach((c) => {
       if (c.id !== 'dateChip') c.classList.toggle('active', c.dataset.scope === scope);
     });
+    updateScrollButtons();
+  }
+
+  function updateScrollButtons() {
+    const max = scopesEl.scrollWidth - scopesEl.clientWidth;
+    const hasOverflow = max > 1;
+    scrollLeftBtn.hidden = !hasOverflow || scopesEl.scrollLeft <= 1;
+    scrollRightBtn.hidden = !hasOverflow || scopesEl.scrollLeft >= max - 1;
   }
 
   async function load(keepScroll) {
@@ -85,6 +95,7 @@ export function createTodos({ onChanged }) {
     renderCounts();
     renderMore();
     listEl.scrollTop = top;
+    requestAnimationFrame(updateScrollButtons);
   }
 
   function filteredItems(list) {
@@ -704,6 +715,14 @@ export function createTodos({ onChanged }) {
     render();
   });
 
+  scopesEl.addEventListener('scroll', updateScrollButtons, { passive: true });
+  scrollLeftBtn.addEventListener('click', () => {
+    scopesEl.scrollBy({ left: -scopesEl.clientWidth * 0.8, behavior: 'smooth' });
+  });
+  scrollRightBtn.addEventListener('click', () => {
+    scopesEl.scrollBy({ left: scopesEl.clientWidth * 0.8, behavior: 'smooth' });
+  });
+
   scopesEl.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
     if (!chip || !chip.dataset.scope || chip.id === 'dateChip') return;
@@ -718,6 +737,7 @@ export function createTodos({ onChanged }) {
   window.addEventListener('resize', () => {
     positionContextMenu();
     closePicker();
+    updateScrollButtons();
   });
   window.addEventListener('blur', () => {
     closeContextMenu();
