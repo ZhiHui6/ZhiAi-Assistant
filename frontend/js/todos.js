@@ -68,9 +68,7 @@ export function createTodos({ onChanged }) {
 
   function applyScope(next) {
     scope = next;
-    dateFilter = null;
     doneLimit = 50;
-    dateChip.hidden = true;
     scopesEl.scrollLeft = 0;
     [...scopesEl.querySelectorAll('.chip')].forEach((c) => {
       if (c.id !== 'dateChip') c.classList.toggle('active', c.dataset.scope === scope);
@@ -737,12 +735,15 @@ export function createTodos({ onChanged }) {
     if (!chip) return;
     if (chip.id === 'dateChip') {
       if (e.target.closest('.date-chip-close')) {
+        dateFilter = null;
+        dateChip.hidden = true;
         applyScope(scope);
         load();
       }
       return;
     }
     if (!chip.dataset.scope) return;
+    if (dateFilter) return;
     applyScope(chip.dataset.scope);
     load();
   });

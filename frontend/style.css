@@ -1779,6 +1779,7 @@ input::placeholder { color: var(--text-faint); }
 .chip:hover { color: var(--text); background: var(--card); }
 .chip.active { background: var(--accent-soft); color: #cfe0ff; border-color: rgba(110, 168, 255, 0.35); }
 .chip.ghost { border-style: dashed; }
+#dateChip { display: inline-flex; align-items: center; }
 .date-chip-close {
   margin-left: 4px;
   font-size: 11px;
@@ -1786,6 +1787,7 @@ input::placeholder { color: var(--text-faint); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -1793,6 +1795,12 @@ input::placeholder { color: var(--text-faint); }
   color: var(--text-faint);
   cursor: pointer;
   transition: all 0.15s ease;
+}
+.date-chip-close svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 .date-chip-close:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.3); background: var(--card); }
 
