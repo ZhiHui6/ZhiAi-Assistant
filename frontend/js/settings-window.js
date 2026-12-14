@@ -61,6 +61,7 @@ const usagePlatformToggles = [
   { id: 'qoder', el: document.getElementById('setUsageQoder') },
   { id: 'workbuddy', el: document.getElementById('setUsageWorkBuddy') },
   { id: 'trae', el: document.getElementById('setUsageTrae') },
+  { id: 'minimax', el: document.getElementById('setUsageMinimax') },
 ];
 const switchEls = Array.from(document.querySelectorAll('#pageSettings .switch'));
 const stateEls = switchEls.map((input) => document.getElementById(`${input.id}State`));

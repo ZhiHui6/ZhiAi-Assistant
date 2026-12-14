@@ -33,6 +33,7 @@ var (
 		"qoder":     "https://qoder.com.cn/login",
 		"workbuddy": "https://www.workbuddy.cn/login",
 		"trae":      "https://www.trae.cn/login",
+		"minimax":   "https://account.minimax.cn/unified-login",
 	}
 	tokenHarvestJS = `(function(){
   var out = {};

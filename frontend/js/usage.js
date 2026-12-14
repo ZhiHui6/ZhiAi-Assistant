@@ -6,6 +6,7 @@ const PLATFORMS = [
   { id: 'qoder', name: 'Qoder', letter: 'Q', color: '#6ea8ff', url: 'https://qoder.com.cn', usageUrl: 'https://qoder.cn/account/usage' },
   { id: 'workbuddy', name: 'WorkBuddy', letter: 'W', color: '#4ade80', url: 'https://www.workbuddy.cn', usageUrl: 'https://www.workbuddy.cn/profile/plans-usage' },
   { id: 'trae', name: 'Trae', letter: 'T', color: '#fbbf24', url: 'https://www.trae.cn', usageUrl: 'https://www.trae.cn/dashboard' },
+  { id: 'minimax', name: 'MiniMax Code', letter: 'M', color: '#c084fc', url: 'https://www.minimax.cn', usageUrl: 'https://www.minimax.cn/dashboard' },
 ];
 
 const numberFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
@@ -553,11 +554,13 @@ export function createUsage() {
     // 只要有缓存数据但登录态失效（加密/过期/未登录），也要露出重新登录入口，避免卡死。
     if (total === 0 || st.authState !== 'ok') {
       const actions = el('div', 'usage-actions');
-      const loginBtn = el('button', 'btn sm primary', t('浏览器登录'));
-      loginBtn.addEventListener('click', () =>
-        platform.id === 'workbuddy' ? openWorkBuddyLogin() : openBrowserLogin(platform),
-      );
-      actions.appendChild(loginBtn);
+      if (platform.id !== 'minimax') {
+        const loginBtn = el('button', 'btn sm primary', t('浏览器登录'));
+        loginBtn.addEventListener('click', () =>
+          platform.id === 'workbuddy' ? openWorkBuddyLogin() : openBrowserLogin(platform),
+        );
+        actions.appendChild(loginBtn);
+      }
       const rereadBtn = el('button', 'btn sm ghost', t('客户端载入'));
       rereadBtn.addEventListener('click', () => reread(platform));
       actions.appendChild(rereadBtn);

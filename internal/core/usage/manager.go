@@ -13,7 +13,7 @@ import (
 	"zhi-ai-assistant/internal/i18n"
 )
 
-var platformOrder = []string{"qoder", "workbuddy", "trae"}
+var platformOrder = []string{"qoder", "workbuddy", "trae", "minimax"}
 
 type Manager struct {
 	doc       *store.Doc[model.UsageState]
@@ -64,6 +64,7 @@ func NewWith(env Env, doer Doer, now func() time.Time) (*Manager, error) {
 	m.providers["qoder"] = newQoderProvider(doer)
 	m.providers["workbuddy"] = newWorkBuddyProvider(doer)
 	m.providers["trae"] = newTraeProvider(doer)
+	m.providers["minimax"] = newMinimaxProvider(doer)
 	m.ensureState()
 	return m, nil
 }

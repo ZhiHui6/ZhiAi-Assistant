@@ -33,6 +33,11 @@ var clientSpecs = map[string]clientSpec{
 		dirs:      []string{"WorkBuddyAI", "WorkBuddy", "CodeBuddy CN", "CodeBuddy"},
 		execNames: []string{"WorkBuddy.exe", "CodeBuddy.exe"},
 	},
+	"minimax": {
+		keywords:  []string{"minimax"},
+		dirs:      []string{"MiniMax Code", "MiniMax"},
+		execNames: []string{"MiniMax Code.exe", "MiniMax.exe"},
+	},
 }
 
 var helperExeHints = []string{
