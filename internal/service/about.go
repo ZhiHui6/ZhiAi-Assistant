@@ -63,7 +63,7 @@ type ghAsset struct {
 func (a *App) AboutInfo() AboutInfo {
 	version := normalizeVersion(buildinfo.Version)
 	if version == "" {
-		version = "1.3.0"
+		version = "1.4.0"
 	}
 	return AboutInfo{
 		Name:        i18n.T(buildinfo.AppName),

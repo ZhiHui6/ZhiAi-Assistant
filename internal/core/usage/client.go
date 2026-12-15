@@ -38,6 +38,11 @@ var clientSpecs = map[string]clientSpec{
 		dirs:      []string{"MiniMax Code", "MiniMax"},
 		execNames: []string{"MiniMax Code.exe", "MiniMax.exe"},
 	},
+	"teleagent": {
+		keywords:  []string{"teleagent"},
+		dirs:      []string{"TeleAgent"},
+		execNames: []string{"TeleAgent.exe"},
+	},
 }
 
 var helperExeHints = []string{

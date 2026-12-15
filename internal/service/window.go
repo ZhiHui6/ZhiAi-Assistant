@@ -46,6 +46,7 @@ func (w *Window) start(pw *platform.Window, host *platform.Host, s model.Setting
 	cfg := w.buildConfig(s)
 	w.m = winstate.New(pw, cfg)
 	w.m.OnChange(func(st winstate.State) {
+		w.applyPanelBlur(st)
 		info := w.infoLocked()
 		if w.app.Debug() {
 			log.Printf("[state] %s x=%d y=%d %dx%d cursor=%+v", st, info.X, info.Y, info.PanelW, info.PanelH, w.m.LastCursor())
@@ -56,6 +57,16 @@ func (w *Window) start(pw *platform.Window, host *platform.Host, s model.Setting
 		}
 	})
 	w.m.ShowIdle(time.Now())
+}
+
+// applyPanelBlur 只在面板可见时保留整窗磨砂：收起状态下窗口仅剩一条书签区域，
+// 继续保留磨砂会让书签上下出现半透明带。
+func (w *Window) applyPanelBlur(st winstate.State) {
+	if w.pw == nil {
+		return
+	}
+	idle := st == winstate.StateEdgeIdle || st == winstate.StateManualIdle
+	w.pw.SetPanelBlur(!idle)
 }
 
 func (w *Window) buildConfig(s model.Settings) winstate.Config {

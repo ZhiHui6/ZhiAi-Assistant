@@ -1,5 +1,25 @@
 # 更新日志
 
+## [1.4.0]
+
+### 新增
+
+- 用量新增 TeleAgent（星辰超级智能体）支持：读取本机客户端登录态，展示积分余额与明细，并领取福利社每日积分。
+- 用量新增 MiniMax Code 支持：读取本机登录态，展示额度明细与签到奖励。
+- 新增 TeleAgent 客户端定位与「客户端载入」登录态读取，可在卡片内打开客户端或重新载入。
+
+### 优化
+
+- TeleAgent 签到改为按福利社每日任务动态获取领取入口，自动识别今日是否已领取，并显示每日奖励积分。
+- MiniMax Code 支持免客户端登录：未安装客户端时，在卡片内用浏览器登录 MiniMax Code 网页版即可读取额度与签到。
+- 浏览器登录改为同时采集页面存储与 HttpOnly Cookie，TeleAgent 同理，未装客户端也能登录。
+- 用量卡片标注当前进度口径：按设置显示「剩余」或「已用」，数字与百分比随之切换，不必回设置确认。
+- 帮助页与中英文 README 补充 TeleAgent、MiniMax Code 的用量与签到说明。
+
+### 修复
+
+- 修复用量页平台说明遗漏 MiniMax Code 的问题。
+
 ## [1.3.0]
 
 ### 新增
@@ -79,6 +99,7 @@
 
 首个公开版本。
 
+[1.4.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.4.0
 [1.3.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.3.0
 [1.2.1]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.2.0

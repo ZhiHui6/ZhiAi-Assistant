@@ -2,12 +2,17 @@ package usage
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,9 +22,8 @@ import (
 )
 
 const (
-	minimaxCreditURL    = "https://www.minimax.cn/backend/account/token_plan_credit?business=Agent&device_platform=desktop"
-	minimaxSigninStatus = "https://agent.minimax.cn/minimax-cloud/api/v1/signin/status"
-	minimaxSigninClaim  = "https://agent.minimax.cn/minimax-cloud/api/v1/signin/claim"
+	minimaxSigninStatus = "https://agent.minimax.cn/minimax-cloud/api/v1/signin/status?device_platform=web&biz_id=3&app_id=3001&version_code=22201&timezone_offset=28800&is_desktop=1&desktop_version=3.1.26&sys_language=zh&lang=zh&client=desktop"
+	minimaxSigninClaim  = "https://agent.minimax.cn/minimax-cloud/api/v1/signin/claim?device_platform=web&biz_id=3&app_id=3001&version_code=22201&timezone_offset=28800&is_desktop=1&desktop_version=3.1.26&sys_language=zh&lang=zh&client=desktop"
 	minimaxUserInfoURL  = "https://agent.minimax.cn/v1/api/user/info"
 	minimaxCreditDetail = "https://agent.minimax.cn/minimax-cloud/api/v1/credit/details?page_number=1&page_size=20&include_expired=true"
 )
@@ -134,37 +138,185 @@ func parseMinimaxUser(raw []byte) Auth {
 	return auth
 }
 
+// minimaxBrowserUA 用于网页登录来源的请求，网页接口对浏览器 UA 更友好。
+const minimaxBrowserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+// minimaxSignSecret 是网页端请求签名里拼接的固定密钥。
+const minimaxSignSecret = "I*7Cf%WZ#S&%1RlZJ&C2"
+
+// minimaxSign 按网页端规则生成 x-timestamp 与 x-signature：
+// md5(时间戳 + 固定密钥 + 请求体)。
+func minimaxSign(headers map[string]string, body string) {
+	ts := strconv.FormatInt(time.Now().Unix(), 10)
+	sum := md5.Sum([]byte(ts + minimaxSignSecret + body))
+	headers["x-timestamp"] = ts
+	headers["x-signature"] = hex.EncodeToString(sum[:])
+}
+
 func minimaxHeaders(auth Auth, origin string) map[string]string {
 	headers := map[string]string{
-		"Authorization": "Bearer " + auth.Token,
-		"Origin":        origin,
-		"Referer":       origin + "/",
-		"User-Agent":    buildinfo.AppSlug,
-		"Accept":        "application/json, text/plain, */*",
+		"Origin":     origin,
+		"Referer":    origin + "/",
+		"User-Agent": buildinfo.AppSlug,
+		"Accept":     "application/json, text/plain, */*",
 	}
+	if auth.Source == SourceBrowser {
+		// 网页版靠 Cookie 维持会话，凭据放在 token 头里；请求形态尽量贴近浏览器。
+		headers["User-Agent"] = minimaxBrowserUA
+		if auth.Cookie != "" {
+			headers["Cookie"] = auth.Cookie
+		}
+		if auth.Token != "" {
+			headers["token"] = auth.Token
+			headers["Authorization"] = "Bearer " + auth.Token
+		}
+		minimaxSign(headers, "")
+		return headers
+	}
+	headers["Authorization"] = "Bearer " + auth.Token
+	minimaxSign(headers, "")
 	return headers
 }
 
+// minimaxWebParams 生成网页版请求的公共查询参数：网页端把 token、user_id、
+// 设备与时间信息都放在查询参数里，并据此计算 yy 签名。
+func minimaxWebParams(auth Auth, now int64) url.Values {
+	values := url.Values{}
+	values.Set("device_platform", "web")
+	values.Set("biz_id", "3")
+	values.Set("app_id", "3001")
+	values.Set("version_code", "22201")
+	values.Set("unix", strconv.FormatInt(now, 10))
+	values.Set("timezone_offset", strconv.Itoa(minimaxTimezoneOffset()))
+	values.Set("timezone_id", "Asia/Shanghai")
+	values.Set("sys_language", "zh")
+	values.Set("lang", "zh")
+	values.Set("os_name", "Windows")
+	values.Set("browser_name", "Chrome")
+	values.Set("client", "web")
+	if auth.Token != "" {
+		values.Set("token", auth.Token)
+	}
+	if userID := minimaxUserID(auth); userID != "" {
+		values.Set("user_id", userID)
+	}
+	return values
+}
+
+func minimaxTimezoneOffset() int {
+	_, seconds := time.Now().Zone()
+	return seconds / 60
+}
+
+// minimaxUserID 取网页登录 token 里的用户 ID（JWT 的 user.id）。
+func minimaxUserID(auth Auth) string {
+	if strings.TrimSpace(auth.UserID) != "" {
+		return strings.TrimSpace(auth.UserID)
+	}
+	parts := strings.Split(auth.Token, ".")
+	if len(parts) != 3 {
+		return ""
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return ""
+	}
+	var claims struct {
+		User struct {
+			ID string `json:"id"`
+		} `json:"user"`
+	}
+	if json.Unmarshal(payload, &claims) != nil {
+		return ""
+	}
+	return strings.TrimSpace(claims.User.ID)
+}
+
+// minimaxWebURL 把网页版公共参数并入请求地址。
+func minimaxWebURL(rawURL string, auth Auth) string {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return rawURL
+	}
+	query := parsed.Query()
+	// 网页版不带客户端标记，否则服务端会按客户端身份校验。
+	query.Del("is_desktop")
+	query.Del("desktop_version")
+	for key, list := range minimaxWebParams(auth, time.Now().Unix()) {
+		if len(list) == 0 {
+			continue
+		}
+		query.Set(key, list[0])
+	}
+	parsed.RawQuery = query.Encode()
+	return parsed.String()
+}
+
+// minimaxEncodeURIComponent 对齐 JS 的 encodeURIComponent。
+func minimaxEncodeURIComponent(value string) string {
+	var b strings.Builder
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+			strings.IndexByte("-_.!~*'()", c) >= 0 {
+			b.WriteByte(c)
+			continue
+		}
+		b.WriteString("%")
+		b.WriteString(strings.ToUpper(hex.EncodeToString([]byte{c})))
+	}
+	return b.String()
+}
+
+// minimaxYY 按网页端规则生成 yy 头：
+// md5(encodeURIComponent(路径与参数) + "_" + 请求体 + md5(unix) + "ooui")。
+func minimaxYY(rawURL, method, body string) string {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return ""
+	}
+	target := parsed.Path
+	if parsed.RawQuery != "" {
+		target += "?" + parsed.RawQuery
+	}
+	bodyText := "{}"
+	if strings.EqualFold(method, http.MethodPost) && strings.TrimSpace(body) != "" {
+		bodyText = body
+	}
+	unix := parsed.Query().Get("unix")
+	timeSum := md5.Sum([]byte(unix))
+	sum := md5.Sum([]byte(minimaxEncodeURIComponent(target) + "_" + bodyText + hex.EncodeToString(timeSum[:]) + "ooui"))
+	return hex.EncodeToString(sum[:])
+}
+
+// minimaxRequest 统一发起 MiniMax 请求：网页来源补参数与 yy 头。
+func minimaxRequest(ctx context.Context, doer Doer, method, rawURL string, auth Auth, payload any) ([]byte, error) {
+	headers := minimaxHeaders(auth, minimaxOrigin(rawURL))
+	body := ""
+	if payload != nil {
+		if raw, err := json.Marshal(payload); err == nil {
+			body = string(raw)
+		}
+	}
+	if auth.Source == SourceBrowser {
+		rawURL = minimaxWebURL(rawURL, auth)
+		headers["yy"] = minimaxYY(rawURL, method, body)
+	}
+	return requestJSON(ctx, doer, method, rawURL, headers, payload)
+}
+
+func minimaxOrigin(rawURL string) string {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return "https://agent.minimax.cn"
+	}
+	return parsed.Scheme + "://" + parsed.Host
+}
+
 func (p *minimaxProvider) Fetch(ctx context.Context, auth Auth) (model.UsageSnapshot, error) {
-	total, used, plan, reset, packList, ok := p.fetchCreditDetails(ctx, auth)
-	if !ok {
-		creditHeaders := minimaxHeaders(auth, "https://www.minimax.cn")
-		raw, err := requestJSON(ctx, p.doer, http.MethodGet, minimaxCreditURL, creditHeaders, nil)
-		debugLog("minimax", minimaxCreditURL, raw, err)
-		if err != nil {
-			return model.UsageSnapshot{}, minimaxHTTPError(err)
-		}
-		root, err := decodeMap(raw)
-		if err != nil {
-			return model.UsageSnapshot{}, err
-		}
-		if code := minimaxCode(root); code != 0 {
-			return model.UsageSnapshot{}, minimaxBusinessError(code, root)
-		}
-		total, used, plan, reset, packList, ok = minimaxUsage(root)
-		if !ok {
-			return model.UsageSnapshot{}, errors.New(i18n.T("MiniMax 用量数据格式变化，暂时无法解析"))
-		}
+	total, used, plan, reset, packList, err := p.fetchCreditDetails(ctx, auth)
+	if err != nil {
+		return model.UsageSnapshot{}, err
 	}
 	remaining := total - used
 	if remaining < 0 {
@@ -202,18 +354,18 @@ func (p *minimaxProvider) Fetch(ctx context.Context, auth Auth) (model.UsageSnap
 	return snapshot, nil
 }
 
-func (p *minimaxProvider) fetchCreditDetails(ctx context.Context, auth Auth) (float64, float64, string, string, []model.UsagePack, bool) {
-	headers := minimaxHeaders(auth, "https://agent.minimax.cn")
-	raw, err := requestJSON(ctx, p.doer, http.MethodGet, minimaxCreditDetail, headers, nil)
+func (p *minimaxProvider) fetchCreditDetails(ctx context.Context, auth Auth) (float64, float64, string, string, []model.UsagePack, error) {
+	raw, err := minimaxRequest(ctx, p.doer, http.MethodGet, minimaxCreditDetail, auth, nil)
+	debugLog("minimax", minimaxCreditDetail, raw, err)
 	if err != nil {
-		return 0, 0, "", "", nil, false
+		return 0, 0, "", "", nil, minimaxHTTPError(err)
 	}
 	root, err := decodeMap(raw)
 	if err != nil {
-		return 0, 0, "", "", nil, false
+		return 0, 0, "", "", nil, err
 	}
 	if code := minimaxCode(root); code != 0 {
-		return 0, 0, "", "", nil, false
+		return 0, 0, "", "", nil, minimaxBusinessError(code, root)
 	}
 
 	var total, used float64
@@ -258,7 +410,7 @@ func (p *minimaxProvider) fetchCreditDetails(ctx context.Context, auth Auth) (fl
 	}
 
 	if total <= 0 {
-		return 0, 0, "", "", nil, false
+		return 0, 0, "", "", nil, nil
 	}
 
 	reset := ""
@@ -266,7 +418,7 @@ func (p *minimaxProvider) fetchCreditDetails(ctx context.Context, auth Auth) (fl
 		reset = latestExpiry.Format("2006-01-02 15:04:05")
 	}
 
-	return total, used, "", reset, packList, true
+	return total, used, "", reset, packList, nil
 }
 
 func lookupOrZero(m map[string]any, names ...string) any {
@@ -278,8 +430,7 @@ func lookupOrZero(m map[string]any, names ...string) any {
 }
 
 func (p *minimaxProvider) fetchUserInfo(ctx context.Context, auth Auth, snapshot *model.UsageSnapshot) {
-	headers := minimaxHeaders(auth, "https://agent.minimax.cn")
-	raw, err := requestJSON(ctx, p.doer, http.MethodGet, minimaxUserInfoURL, headers, nil)
+	raw, err := minimaxRequest(ctx, p.doer, http.MethodGet, minimaxUserInfoURL, auth, nil)
 	if err != nil {
 		return
 	}
@@ -290,8 +441,8 @@ func (p *minimaxProvider) fetchUserInfo(ctx context.Context, auth Auth, snapshot
 	if code := minimaxCode(root); code != 0 {
 		return
 	}
-	if user := unwrapMap(root, "data", "user", "userInfo"); user != nil {
-		name := firstNonEmpty(text(user, "nickname", "username", "name"), auth.Name)
+	if user := minimaxUserInfo(root); user != nil {
+		name := firstNonEmpty(text(user, "name", "nickname", "username"), auth.Name)
 		if name != "" {
 			snapshot.Account = maskAccount(name)
 			snapshot.AccountRaw = name
@@ -299,9 +450,21 @@ func (p *minimaxProvider) fetchUserInfo(ctx context.Context, auth Auth, snapshot
 	}
 }
 
+// minimaxUserInfo 兼容 {data:{userInfo:{...}}} 与 {data:{user:{...}}} 两种结构。
+func minimaxUserInfo(root map[string]any) map[string]any {
+	if user := unwrapMap(root, "userInfo"); user != nil {
+		return user
+	}
+	if data := unwrapMap(root, "data"); data != nil {
+		if user := unwrapMap(data, "userInfo", "user"); user != nil {
+			return user
+		}
+	}
+	return unwrapMap(root, "user")
+}
+
 func (p *minimaxProvider) Claim(ctx context.Context, auth Auth) (ClaimResult, error) {
-	headers := minimaxHeaders(auth, "https://agent.minimax.cn")
-	raw, err := requestJSON(ctx, p.doer, http.MethodPost, minimaxSigninClaim, headers, nil)
+	raw, err := minimaxRequest(ctx, p.doer, http.MethodPost, minimaxSigninClaim, auth, nil)
 	if err != nil {
 		return ClaimResult{}, minimaxHTTPError(err)
 	}
@@ -325,8 +488,7 @@ func (p *minimaxProvider) Claim(ctx context.Context, auth Auth) (ClaimResult, er
 }
 
 func (p *minimaxProvider) minimaxCheckin(ctx context.Context, auth Auth) (bool, bool, float64, string) {
-	headers := minimaxHeaders(auth, "https://agent.minimax.cn")
-	raw, err := requestJSON(ctx, p.doer, http.MethodGet, minimaxSigninStatus, headers, nil)
+	raw, err := minimaxRequest(ctx, p.doer, http.MethodGet, minimaxSigninStatus, auth, nil)
 	if err != nil {
 		return false, false, 0, "签到状态读取失败：" + minimaxHTTPError(err).Error()
 	}
@@ -369,113 +531,6 @@ func (p *minimaxProvider) minimaxCheckin(ctx context.Context, auth Auth) (bool, 
 	available := !checked
 	daily, _ := num(data, "credits", "daily_credits", "dailyCredit", "reward", "amount")
 	return checked, available, daily, ""
-}
-
-func minimaxUsage(root map[string]any) (float64, float64, string, string, []model.UsagePack, bool) {
-	total, totalOK := num(root, "total_credits", "totalCredits")
-	used, usedOK := num(root, "used_credits", "usedCredits")
-	if totalOK && usedOK {
-		return total, used, "", "", nil, true
-	}
-
-	var fallbackTotal, fallbackUsed float64
-	found := false
-	walkMaps(root, func(m map[string]any) {
-		t, ok := num(m, "total_amount", "totalAmount", "total", "total_credits", "totalCredits")
-		if !ok || t <= 0 {
-			return
-		}
-		u, uok := num(m, "used_amount", "usedAmount", "used", "consumed", "consumed_credits", "consumedCredits", "used_credits", "usedCredits")
-		if !uok {
-			return
-		}
-		if !found || t > fallbackTotal {
-			fallbackTotal = t
-			fallbackUsed = u
-			found = true
-		}
-	})
-	if !found {
-		fallbackTotal, found = minimaxFallbackTotal(root)
-		if !found {
-			return 0, 0, "", "", nil, false
-		}
-	}
-	if fallbackUsed > fallbackTotal {
-		fallbackUsed = fallbackTotal
-	}
-
-	plan := ""
-	reset := ""
-	var packList []model.UsagePack
-
-	for _, item := range findArray(root, "credit_details", "credits", "packs", "entitlementPacks", "token_packs", "buckets") {
-		m, ok := item.(map[string]any)
-		if !ok {
-			continue
-		}
-		limit, limitOK := num(m, "total_amount", "totalAmount", "total", "limit", "credits_limit", "total_credits", "totalCredits")
-		if !limitOK || limit <= 0 {
-			continue
-		}
-		usedVal, _ := num(m, "used_amount", "usedAmount", "used", "consumed", "used_credits", "usedCredits")
-		remaining := limit - usedVal
-		if remaining <= 0 {
-			continue
-		}
-		name := text(m, "name", "plan_name", "planName", "title", "productName")
-		expires := ""
-		if raw, ok := lookup(m, "expire_time", "expireTime", "end_time", "endTime"); ok {
-			expires = timeValue(raw).Format("2006-01-02 15:04:05")
-		}
-		packList = append(packList, model.UsagePack{
-			Name:      name,
-			Total:     limit,
-			Remaining: remaining,
-			Unit:      "credits",
-			ExpiresAt: expires,
-		})
-	}
-
-	if plan == "" {
-		plan = text(root, "plan_name", "planName", "plan", "name", "current_plan")
-	}
-	if reset == "" {
-		reset = text(root, "reset_at", "resetAt", "reset_time", "next_reset_time", "cycle_reset_time")
-		if reset == "" {
-			for _, item := range findArray(root, "credit_details", "credits", "packs", "buckets") {
-				if m, ok := item.(map[string]any); ok {
-					if raw, ok := lookup(m, "expire_time", "expireTime", "end_time", "endTime"); ok {
-						if t := timeValue(raw); !t.IsZero() {
-							reset = t.Format("2006-01-02 15:04:05")
-							break
-						}
-					}
-				}
-			}
-		}
-	}
-	return fallbackTotal, fallbackUsed, plan, reset, packList, true
-}
-
-func minimaxFallbackTotal(root map[string]any) (float64, bool) {
-	var result float64
-	var found bool
-	walkMaps(root, func(m map[string]any) {
-		if found {
-			return
-		}
-		for _, key := range []string{"total", "total_amount", "totalAmount", "total_credits", "totalCredits", "total_balance"} {
-			if v, ok := lookup(m, key); ok {
-				if n, ok := numberValue(v); ok && n > 0 {
-					result = n
-					found = true
-					return
-				}
-			}
-		}
-	})
-	return result, found
 }
 
 func minimaxCode(root map[string]any) int {

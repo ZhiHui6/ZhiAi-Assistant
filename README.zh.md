@@ -10,7 +10,7 @@
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?logo=windows&logoColor=white">
   <img alt="Go 1.27+" src="https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white">
   <img alt="Wails v2" src="https://img.shields.io/badge/Wails-v2-DF0000">
-  <img alt="版本 1.3.0" src="https://img.shields.io/badge/version-1.3.0-2F6FED">
+  <img alt="版本 1.4.0" src="https://img.shields.io/badge/version-1.4.0-2F6FED">
   <img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue">
 </p>
 
@@ -43,8 +43,8 @@
       <sub>关机 · 分钟倒数或指定时间</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/screenshots/usage.png"><img src="docs/screenshots/usage.png" width="210" alt="用量：三平台额度与签到"></a><br>
-      <sub>用量 · 三平台额度与签到</sub>
+      <a href="docs/screenshots/usage.png"><img src="docs/screenshots/usage.png" width="210" alt="用量：多平台额度与签到"></a><br>
+      <sub>用量 · 多平台额度与签到</sub>
     </td>
   </tr>
 </table>
@@ -111,12 +111,13 @@
 
 ### 8. 用量
 
-汇总 Qoder、WorkBuddy、Trae 的额度、重置日期与更新时间，不必逐个打开客户端确认。
+汇总 Qoder、WorkBuddy、Trae、MiniMax Code 与 TeleAgent 的额度、重置日期与更新时间，不必逐个打开客户端确认。
 
 - **一键签到**：自动签到每天执行一次，失败最多重试 3 次。
-- **按需显示**：可在设置中单独隐藏 Qoder、WorkBuddy 或 Trae。
+- **按需显示**：可在设置中单独隐藏任意平台。
 - **进度口径可切换**：设置中可在「剩余 / 已用」之间切换进度显示口径。
-- **登录方式**：Qoder / Trae 复用本机客户端已保存的登录态；WorkBuddy 在卡片内用浏览器完成授权。
+- **登录方式**：Qoder / Trae 复用本机客户端已保存的登录态；MiniMax Code 与 TeleAgent 可读取本机客户端登录态，也可不装客户端、直接在卡片内用浏览器登录；WorkBuddy 在卡片内用浏览器完成授权。
+- **TeleAgent 积分**：展示积分余额与明细，并领取福利社每日积分。
 - 首次进入用量页会显示使用前确认，凭据由 Windows 用户级加密（DPAPI）保存。
 
 ### 9. 电量
@@ -153,7 +154,7 @@ wails build -debug -windowsconsole   # 调试构建，日志输出到当前窗�
 wails build -clean                   # 先清理 build\bin 再构建
 ```
 
-- **版本**：应用内版本取 `internal/buildinfo/buildinfo.go` 的 `Version`（默认 1.3.0），发布前应与 `wails.json` 的 `info.productVersion` 一致，可用 `wails build -ldflags "-X zhi-ai-assistant/internal/buildinfo.Version=<版本>"` 覆盖；发布 tag 需与版本号相同（如 `v1.0.0`），否则「检查更新」会误报。
+- **版本**：应用内版本取 `internal/buildinfo/buildinfo.go` 的 `Version`（默认 1.4.0），发布前应与 `wails.json` 的 `info.productVersion` 一致，可用 `wails build -ldflags "-X zhi-ai-assistant/internal/buildinfo.Version=<版本>"` 覆盖；发布 tag 需与版本号相同（如 `v1.0.0`），否则「检查更新」会误报。
 - **发布**：推送 `v*` tag（如 `v1.0.0`）会触发 `.github/workflows/release.yml`，在 Windows 上自动构建并上传 `ZhiAi-Assistant.exe` 与同名 `.sha256` 校验文件。
 - **更新**：发布资产需包含 `ZhiAi-Assistant.exe` 与 `ZhiAi-Assistant.exe.sha256`（或带 `digest`），否则只能跳转发布页手动下载。
 - **多语言**：界面词条在 `tools/i18n/strings.json`（`"中文": ["English", "繁體中文"]`），后端词条在 `internal/i18n/`，`frontend/js/locales.js` 为生成物；改动后运行 `node tools/i18n/build-locales.js` 重新生成，`node tools/i18n/check-i18n.js` 校验两套词典的缺失与废弃词条。

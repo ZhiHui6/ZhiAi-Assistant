@@ -13,7 +13,7 @@ import (
 	"zhi-ai-assistant/internal/i18n"
 )
 
-var platformOrder = []string{"qoder", "workbuddy", "trae", "minimax"}
+var platformOrder = []string{"qoder", "workbuddy", "trae", "minimax", "teleagent"}
 
 type Manager struct {
 	doc       *store.Doc[model.UsageState]
@@ -65,6 +65,7 @@ func NewWith(env Env, doer Doer, now func() time.Time) (*Manager, error) {
 	m.providers["workbuddy"] = newWorkBuddyProvider(doer)
 	m.providers["trae"] = newTraeProvider(doer)
 	m.providers["minimax"] = newMinimaxProvider(doer)
+	m.providers["teleagent"] = newTeleagentProvider(doer)
 	m.ensureState()
 	return m, nil
 }
@@ -152,7 +153,7 @@ func (m *Manager) end(id string) {
 
 func (m *Manager) browserAuth(id string) (Auth, error) {
 	cred, ok := m.creds.Get(id)
-	if !ok || strings.TrimSpace(cred.Token) == "" {
+	if !ok || (strings.TrimSpace(cred.Token) == "" && strings.TrimSpace(cred.Cookie) == "") {
 		return Auth{}, ErrNoAuth
 	}
 	if !cred.ExpiresAt.IsZero() && m.now().After(cred.ExpiresAt) {
@@ -165,6 +166,7 @@ func (m *Manager) browserAuth(id string) (Auth, error) {
 		UserID:       strings.TrimSpace(cred.UserID),
 		Domain:       strings.TrimSpace(cred.Domain),
 		DeviceID:     strings.TrimSpace(cred.DeviceID),
+		Cookie:       strings.TrimSpace(cred.Cookie),
 		Source:       SourceBrowser,
 	}
 	if id == "workbuddy" && auth.Domain == "" {

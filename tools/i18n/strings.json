@@ -1535,9 +1535,9 @@
   "Usage and check-in",
   "用量與簽到"
  ],
- "用量页汇总 Qoder、WorkBuddy、Trae 的额度、重置日期与更新时间，「刷新全部」重新读取，「一键签到」为支持的平台领取签到奖励。": [
-  "The Usage page summarises quota, reset date and last refresh for Qoder, WorkBuddy and Trae. “Refresh all” re-reads them, and “Check in all” claims the daily reward on platforms that support it.",
-  "用量頁彙總 Qoder、WorkBuddy、Trae 的額度、重設日期與更新時間，「刷新全部」重新讀取，「一鍵簽到」為支援的平台領取簽到獎勵。"
+ "用量页汇总 Qoder、WorkBuddy、Trae、MiniMax Code、TeleAgent 的额度、重置日期与更新时间，「刷新全部」重新读取，「一键签到」为支持的平台领取签到奖励。": [
+  "The Usage page summarises quota, reset date and last refresh for Qoder, WorkBuddy, Trae, MiniMax Code and TeleAgent. “Refresh all” re-reads them, and “Check in all” claims the daily reward on platforms that support it.",
+  "用量頁彙總 Qoder、WorkBuddy、Trae、MiniMax Code、TeleAgent 的額度、重設日期與更新時間，「刷新全部」重新讀取，「一鍵簽到」為支援的平台領取簽到獎勵。"
  ],
  "快捷键与设置": [
   "Hotkey and settings",
@@ -1975,9 +1975,13 @@
   "The data location can be system app data, portable (next to the app) or a custom folder. Switching copies the data to the new location and restarts; the original copy is kept.",
   "儲存位置支援系統應用程式資料、隨程式存放與自訂路徑；切換時會複製現有資料到新位置並自動重新啟動，原位置保留不動。"
  ],
- "用量登录凭据由 Windows 用户加密保存，换机或换用户导入后会失效，需要重新登录。": [
-  "Usage sign-in credentials are encrypted per Windows user; after importing on another machine or account they expire and you must sign in again.",
-  "用量登入憑證由 Windows 使用者加密儲存，換機或換使用者匯入後會失效，需要重新登入。"
+ "浏览器登录的用量凭据由 Windows 用户加密保存，换机或换用户导入后会失效，需要重新登录；从本机客户端读取的登录态则依赖对应客户端。": [
+  "Browser sign-in credentials are encrypted per Windows user; after importing on another machine or account they expire and you must sign in again. Sign-in state read from a local client depends on that client.",
+  "瀏覽器登入的用量憑證由 Windows 使用者加密儲存，換機或換使用者匯入後會失效，需要重新登入；從本機用戶端讀取的登入狀態則依賴對應用戶端。"
+ ],
+ "MiniMax Code 与 TeleAgent 支持免客户端使用：未安装客户端时，点卡片里的「浏览器登录」，在打开的浏览器窗口完成登录即可；已安装客户端时会优先读取本机登录态。TeleAgent 的签到对应福利社每日积分任务，按钮上会显示当天可领积分。": [
+  "MiniMax Code and TeleAgent work without the desktop client: when the client isn't installed, click Browser sign-in on the card and finish signing in the browser window; when it is installed the local sign-in is read first. The TeleAgent check-in maps to the daily points task in the welfare center, and the button shows today's reward.",
+  "MiniMax Code 與 TeleAgent 支援免用戶端使用：未安裝用戶端時，點卡片裡的「瀏覽器登入」，在開啟的瀏覽器視窗完成登入即可；已安裝用戶端時會優先讀取本機登入狀態。TeleAgent 的簽到對應福利社每日積分任務，按鈕上會顯示當天可領積分。"
  ],
  "在设置窗口的「更新」页点击检查更新，程序会读取 GitHub Releases 的最新版本。发布包带校验信息时可下载并自动替换；缺少校验文件时只能前往发布页手动下载。": [
   "Click Check for updates on the Update page of the Settings window to read the latest GitHub Releases version. If the release includes checksum info the app can download and replace itself; without it you can only open the release page and download manually.",
@@ -2658,6 +2662,14 @@
  "显示 Trae": [
   "Show Trae",
   "顯示 Trae"
+ ],
+ "显示 MiniMax Code": [
+  "Show MiniMax Code",
+  "顯示 MiniMax Code"
+ ],
+ "显示 TeleAgent": [
+  "Show TeleAgent",
+  "顯示 TeleAgent"
  ],
  "关闭后不在用量页显示该平台": [
   "Hidden from the Usage tab when off",

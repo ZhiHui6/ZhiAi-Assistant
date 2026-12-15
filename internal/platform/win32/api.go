@@ -13,6 +13,7 @@ var (
 	advapi32 = syscall.NewLazyDLL("advapi32.dll")
 	shcore   = syscall.NewLazyDLL("shcore.dll")
 	winmm    = syscall.NewLazyDLL("winmm.dll")
+	ntdll    = syscall.NewLazyDLL("ntdll.dll")
 
 	procRegisterClassExW         = user32.NewProc("RegisterClassExW")
 	procUpdateLayeredWindow      = user32.NewProc("UpdateLayeredWindow")
@@ -96,6 +97,9 @@ var (
 	procRegCloseKey      = advapi32.NewProc("RegCloseKey")
 
 	procGetDpiForMonitor = shcore.NewProc("GetDpiForMonitor")
+
+	procSetWindowCompositionAttribute = user32.NewProc("SetWindowCompositionAttribute")
+	procRtlGetVersion                 = ntdll.NewProc("RtlGetVersion")
 )
 
 func errFalse(r1 uintptr) error {

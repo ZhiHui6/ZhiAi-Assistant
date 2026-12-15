@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.4.0]
+
+### Added
+
+- TeleAgent (Star Agent) support in Usage: reads the local client sign-in, shows the points balance and details, and claims the welfare-center daily points.
+- MiniMax Code support in Usage: reads the local sign-in and shows quota details and check-in rewards.
+- TeleAgent client detection and local sign-in loading; the card can open the client or reload the local sign-in.
+
+### Improved
+
+- TeleAgent check-in now resolves the daily task dynamically from the welfare center, detects whether it is already claimed, and shows the daily reward.
+- MiniMax Code can sign in through the browser without the desktop client; the web sign-in provides quota details and check-in.
+- Browser sign-in now harvests both page storage and HttpOnly cookies, so TeleAgent also works without the client installed.
+- Usage cards now label the active progress metric (Remaining or Used); the amount and percentage follow that choice.
+- The help page and both READMEs now cover TeleAgent and MiniMax Code usage and check-in.
+
+### Fixed
+
+- Fixed the Usage page summary omitting MiniMax Code.
+
 ## [1.3.0]
 
 ### Added
@@ -82,6 +102,7 @@
 
 First public release.
 
+[1.4.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.4.0
 [1.3.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.3.0
 [1.2.1]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.2.0

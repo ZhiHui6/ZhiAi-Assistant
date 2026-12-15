@@ -7,6 +7,7 @@ const PLATFORMS = [
   { id: 'workbuddy', name: 'WorkBuddy', letter: 'W', color: '#4ade80', url: 'https://www.workbuddy.cn', usageUrl: 'https://www.workbuddy.cn/profile/plans-usage' },
   { id: 'trae', name: 'Trae', letter: 'T', color: '#fbbf24', url: 'https://www.trae.cn', usageUrl: 'https://www.trae.cn/dashboard' },
   { id: 'minimax', name: 'MiniMax Code', letter: 'M', color: '#c084fc', url: 'https://www.minimax.cn', usageUrl: 'https://www.minimax.cn/dashboard' },
+  { id: 'teleagent', name: 'TeleAgent', letter: 'A', color: '#3c67ff', url: 'https://agent.teleai.com.cn/teleagent', usageUrl: 'https://agent.teleai.com.cn/meter/teleagent/user/portal/star-bill' },
 ];
 
 const numberFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
@@ -522,8 +523,10 @@ export function createUsage() {
 
     const total = Number(snap.total) || 0;
     const remaining = Number(snap.remaining) || 0;
+    const used = Math.max(0, Number(snap.used) || total - remaining);
     const percent = Math.max(0, Math.min(1, Number(snap.percent) || (total > 0 ? (total - remaining) / total : 0)));
-    const displayPercent = Math.round((progressMode === 'used' ? percent : 1 - percent) * 100);
+    const showUsed = progressMode === 'used';
+    const displayPercent = Math.round((showUsed ? percent : 1 - percent) * 100);
 
     if (total > 0) {
       const bar = el('div', 'usage-bar');
@@ -533,14 +536,18 @@ export function createUsage() {
       card.appendChild(bar);
 
       const nums = el('div', 'usage-nums');
-      nums.appendChild(el('span', 'usage-remain', fmt(remaining)));
+      nums.appendChild(el('span', 'usage-remain', fmt(showUsed ? used : remaining)));
       const usageClick = el('span', 'usage-nums-click');
       nums.appendChild(el('span', 'usage-total-sep', '/'));
       usageClick.appendChild(el('span', 'usage-total', `${fmt(total)} ${snap.unit || ''}`));
       usageClick.title = t('打开官网查询用量');
       usageClick.addEventListener('click', () => App.openExternal(platform.usageUrl || platform.url).catch(() => {}));
       nums.appendChild(usageClick);
-      nums.appendChild(el('span', 'usage-pct', displayPercent + '%'));
+      // 进度口径是设置项，这里在百分比旁标出当前是剩余还是已用。
+      const pct = el('span', 'usage-pct');
+      pct.appendChild(el('span', 'usage-metric', t(showUsed ? '已用' : '剩余')));
+      pct.appendChild(el('span', '', displayPercent + '%'));
+      nums.appendChild(pct);
       card.appendChild(nums);
 
       const meta = el('div', 'usage-meta');
@@ -554,13 +561,11 @@ export function createUsage() {
     // 只要有缓存数据但登录态失效（加密/过期/未登录），也要露出重新登录入口，避免卡死。
     if (total === 0 || st.authState !== 'ok') {
       const actions = el('div', 'usage-actions');
-      if (platform.id !== 'minimax') {
-        const loginBtn = el('button', 'btn sm primary', t('浏览器登录'));
-        loginBtn.addEventListener('click', () =>
-          platform.id === 'workbuddy' ? openWorkBuddyLogin() : openBrowserLogin(platform),
-        );
-        actions.appendChild(loginBtn);
-      }
+      const loginBtn = el('button', 'btn sm primary', t('浏览器登录'));
+      loginBtn.addEventListener('click', () =>
+        platform.id === 'workbuddy' ? openWorkBuddyLogin() : openBrowserLogin(platform),
+      );
+      actions.appendChild(loginBtn);
       const rereadBtn = el('button', 'btn sm ghost', t('客户端载入'));
       rereadBtn.addEventListener('click', () => reread(platform));
       actions.appendChild(rereadBtn);

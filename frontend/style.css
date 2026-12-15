@@ -578,11 +578,12 @@ input, textarea { user-select: text; }
 }
 
 .usage-nums { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.usage-metric { flex: 0 0 auto; font-size: 10.5px; color: var(--text-faint); }
 .usage-nums-click { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; cursor: pointer; }
 .usage-remain { font-size: 17px; font-weight: 650; }
 .usage-total-sep { flex: 0 0 auto; font-size: 11px; color: var(--text-faint); }
 .usage-total { overflow: hidden; font-size: 11px; color: var(--text-dim); text-overflow: ellipsis; white-space: nowrap; }
-.usage-pct { margin-left: auto; font-size: 10.5px; color: var(--text-faint); }
+.usage-pct { display: inline-flex; align-items: baseline; gap: 3px; margin-left: auto; font-size: 10.5px; color: var(--text-faint); }
 .usage-nums-click:hover .usage-total { color: var(--brand, var(--accent)); }
 .usage-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10.5px; color: var(--text-faint); }
 

@@ -303,6 +303,7 @@ var usagePlatformIDs = map[string]bool{
 	"qoder":     true,
 	"workbuddy": true,
 	"trae":      true,
+	"teleagent": true,
 }
 
 func normalizeMemoLimit(v int) int {

@@ -56,6 +56,7 @@ type Auth struct {
 	Email        string
 	Domain       string
 	DeviceID     string
+	Cookie       string
 	Source       string
 }
 

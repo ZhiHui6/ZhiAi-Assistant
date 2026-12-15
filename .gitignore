@@ -2,6 +2,7 @@
 /build/*.bak-*
 /build/windows/*.bak-*
 /.trae
+/.trae-html-share-packages/
 /docs/posters/
 
 *.log

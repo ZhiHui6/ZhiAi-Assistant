@@ -10,7 +10,7 @@
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?logo=windows&logoColor=white">
   <img alt="Go 1.27+" src="https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white">
   <img alt="Wails v2" src="https://img.shields.io/badge/Wails-v2-DF0000">
-  <img alt="version 1.3.0" src="https://img.shields.io/badge/version-1.3.0-2F6FED">
+  <img alt="version 1.4.0" src="https://img.shields.io/badge/version-1.4.0-2F6FED">
   <img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue">
 </p>
 
@@ -43,8 +43,8 @@
       <sub>Shutdown · Minute countdown or scheduled time</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/screenshots/usage.png"><img src="docs/screenshots/usage.png" width="210" alt="Usage: quotas for three platforms and check-in"></a><br>
-      <sub>Usage · Quotas for three platforms and check-in</sub>
+      <a href="docs/screenshots/usage.png"><img src="docs/screenshots/usage.png" width="210" alt="Usage: quotas for multiple platforms and check-in"></a><br>
+      <sub>Usage · Quotas for multiple platforms and check-in</sub>
     </td>
   </tr>
 </table>
@@ -111,12 +111,13 @@ The app dock below the calendar. Shortcuts dropped into the quick-launch area be
 
 ### 8. Usage
 
-Aggregates quotas, reset dates and last-updated times for Qoder, WorkBuddy and Trae — no need to open every client.
+Aggregates quotas, reset dates and last-updated times for Qoder, WorkBuddy, Trae, MiniMax Code and TeleAgent — no need to open every client.
 
 - **One-click check-in**: automatic check-in runs once a day, with up to 3 retries on failure.
-- **Show only what you need**: hide Qoder, WorkBuddy or Trae individually in Settings.
+- **Show only what you need**: hide any platform individually in Settings.
 - **Switchable progress metric**: choose between Remaining and Used for the usage progress in Settings.
-- **Sign-in**: Qoder / Trae reuse the login state saved by the local client; WorkBuddy authorizes in a browser inside the card.
+- **Sign-in**: Qoder / Trae reuse the login state saved by their local clients; MiniMax Code and TeleAgent read the local client sign-in or sign in through the browser without installing the client; WorkBuddy authorizes in a browser inside the card.
+- **TeleAgent points**: shows the points balance and details, and claims the welfare-center daily points.
 - A first-visit confirmation is shown on the Usage page; credentials are encrypted at the Windows user level (DPAPI).
 
 ### 9. Battery
@@ -153,7 +154,7 @@ wails build -debug -windowsconsole   # debug build, logs to the current console 
 wails build -clean                   # clean build\bin first, then build
 ```
 
-- **Version**: the in-app version comes from `Version` in `internal/buildinfo/buildinfo.go` (default 1.3.0). Before a release it should match `info.productVersion` in `wails.json`; override it with `wails build -ldflags "-X zhi-ai-assistant/internal/buildinfo.Version=<version>"`. The release tag must equal the version (e.g. `v1.0.0`), otherwise "Check for updates" reports incorrectly.
+- **Version**: the in-app version comes from `Version` in `internal/buildinfo/buildinfo.go` (default 1.4.0). Before a release it should match `info.productVersion` in `wails.json`; override it with `wails build -ldflags "-X zhi-ai-assistant/internal/buildinfo.Version=<version>"`. The release tag must equal the version (e.g. `v1.0.0`), otherwise "Check for updates" reports incorrectly.
 - **Release**: pushing a `v*` tag (e.g. `v1.0.0`) triggers `.github/workflows/release.yml`, which builds on Windows and uploads `ZhiAi-Assistant.exe` plus a same-named `.sha256` checksum.
 - **Updates**: release assets must include `ZhiAi-Assistant.exe` and `ZhiAi-Assistant.exe.sha256` (or a `digest`); otherwise the app can only open the release page for a manual download.
 - **Locales**: UI strings live in `tools/i18n/strings.json` (`"中文": ["English", "繁體中文"]`) and backend strings in `internal/i18n/`; `frontend/js/locales.js` is generated — run `node tools/i18n/build-locales.js` to rebuild and `node tools/i18n/check-i18n.js` to verify missing or stale entries in both dictionaries.

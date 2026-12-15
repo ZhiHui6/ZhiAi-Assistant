@@ -51,6 +51,7 @@ type UsageState struct {
 
 type UsageCredential struct {
 	Token        string    `json:"token,omitempty"`
+	Cookie       string    `json:"cookie,omitempty"`
 	Account      string    `json:"account,omitempty"`
 	RefreshToken string    `json:"refreshToken,omitempty"`
 	UserID       string    `json:"userId,omitempty"`

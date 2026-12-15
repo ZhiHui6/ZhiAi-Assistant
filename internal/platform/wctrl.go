@@ -17,6 +17,8 @@ type Window struct {
 	placed  bool
 	topmost bool
 	overlay uintptr
+	blurSet bool
+	blurOn  bool
 }
 
 func ForegroundWindow() uintptr {
@@ -49,6 +51,17 @@ func NewWindow(hwnd uintptr) *Window {
 }
 
 func (w *Window) Handle() uintptr { return w.hwnd }
+
+// SetPanelBlur 开关整窗 DWM 磨砂。收起后窗口只露出书签条，
+// 残留的磨砂会让书签上下出现一条半透明带，需要关闭。
+func (w *Window) SetPanelBlur(on bool) {
+	if w.blurSet && w.blurOn == on {
+		return
+	}
+	w.blurSet = true
+	w.blurOn = on
+	win32.SetWindowBlur(w.hwnd, on)
+}
 
 func (w *Window) Dpi() int {
 	if dpi := win32.GetDpiForWindow(w.hwnd); dpi > 0 {

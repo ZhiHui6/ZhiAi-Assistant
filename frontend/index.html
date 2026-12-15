@@ -672,6 +672,11 @@
             <span class="s-cell-ctrl"><output class="s-cell-state" id="setUsageMinimaxState">开</output><input type="checkbox" id="setUsageMinimax" class="switch" aria-label="显示 MiniMax Code" /></span>
             <span class="s-cell-foot"><span class="s-cell-hint">关闭后不在用量页显示该平台</span></span>
           </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-eye"/></svg>显示 TeleAgent</span></span>
+            <span class="s-cell-ctrl"><output class="s-cell-state" id="setUsageTeleAgentState">开</output><input type="checkbox" id="setUsageTeleAgent" class="switch" aria-label="显示 TeleAgent" /></span>
+            <span class="s-cell-foot"><span class="s-cell-hint">关闭后不在用量页显示该平台</span></span>
+          </div>
         </div>
       </section>
 
@@ -898,7 +903,8 @@
             <span class="help-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span>
             <div class="help-body">
               <h3>用量与签到</h3>
-              <p>用量页汇总 Qoder、WorkBuddy、Trae 的额度、重置日期与更新时间，「刷新全部」重新读取，「一键签到」为支持的平台领取签到奖励。</p>
+              <p>用量页汇总 Qoder、WorkBuddy、Trae、MiniMax Code、TeleAgent 的额度、重置日期与更新时间，「刷新全部」重新读取，「一键签到」为支持的平台领取签到奖励。</p>
+              <p>MiniMax Code 与 TeleAgent 支持免客户端使用：未安装客户端时，点卡片里的「浏览器登录」，在打开的浏览器窗口完成登录即可；已安装客户端时会优先读取本机登录态。TeleAgent 的签到对应福利社每日积分任务，按钮上会显示当天可领积分。</p>
               <p>设置中的「自动签到」让已登录的平台每天自动签到一次，失败当天最多重试 3 次；用量面板顶部只显示当前状态。首次进入会先显示使用前确认，未登录时可在卡片内用浏览器登录或从客户端载入。</p>
               <p>「刷新全部」会跳过未登录的平台；「一键签到」只为当天可领取的平台签到，没有可签到的平台时会提示。</p>
               <p>在设置 → 用量中可以逐个隐藏不想看到的平台。</p>
@@ -921,7 +927,7 @@
               <p>存储位置支持系统应用数据、随程序存放与自定义路径；切换时会复制现有数据到新位置并自动重启，原位置保留不动。</p>
               <p>数据保存在「设置 → 数据 → 存储位置」指定的目录，采用 JSON 原子写入并保留 .bak 备份；无法读取的旧文件会转存为 .corrupt。</p>
               <p>导出备份时可勾选要包含的内容；导入时只覆盖所选类别，导入前会自动留一份完整备份，完成后关闭设置窗口，侧边栏在运行时会自动重启。</p>
-              <p>用量登录凭据由 Windows 用户加密保存，换机或换用户导入后会失效，需要重新登录。</p>
+              <p>浏览器登录的用量凭据由 Windows 用户加密保存，换机或换用户导入后会失效，需要重新登录；从本机客户端读取的登录态则依赖对应客户端。</p>
               <p>设置 → 数据 → 完全重置 需在弹窗输入「完全重置」才能确认，会退出侧边栏、取消已安排的关机、关闭开机自启并删除当前存储位置的全部数据，操作不可撤销。</p>
             </div>
           </section>

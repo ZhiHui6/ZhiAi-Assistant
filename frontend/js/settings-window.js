@@ -62,6 +62,7 @@ const usagePlatformToggles = [
   { id: 'workbuddy', el: document.getElementById('setUsageWorkBuddy') },
   { id: 'trae', el: document.getElementById('setUsageTrae') },
   { id: 'minimax', el: document.getElementById('setUsageMinimax') },
+  { id: 'teleagent', el: document.getElementById('setUsageTeleAgent') },
 ];
 const switchEls = Array.from(document.querySelectorAll('#pageSettings .switch'));
 const stateEls = switchEls.map((input) => document.getElementById(`${input.id}State`));
