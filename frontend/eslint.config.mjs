@@ -2,12 +2,12 @@ import globals from 'globals';
 
 export default [
   {
-    files: ["frontend/js/**/*.js"],
+    files: ['js/**/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
-      sourceType: "module",
+      sourceType: 'module',
       globals: { ...globals.browser },
     },
-    rules: { "no-undef": "error" },
+    rules: { 'no-undef': 'error' },
   },
 ];

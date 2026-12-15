@@ -1,0 +1,13 @@
+{
+  "name": "zhi-ai-assistant-frontend",
+  "private": true,
+  "description": "智爱小助手前端：原生 ES Module，无打包步骤",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint js"
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  }
+}

@@ -157,7 +157,8 @@ wails build -clean                   # clean build\bin first, then build
 - **Release**: pushing a `v*` tag (e.g. `v1.0.0`) triggers `.github/workflows/release.yml`, which builds on Windows and uploads `ZhiAi-Assistant.exe` plus a same-named `.sha256` checksum.
 - **Updates**: release assets must include `ZhiAi-Assistant.exe` and `ZhiAi-Assistant.exe.sha256` (or a `digest`); otherwise the app can only open the release page for a manual download.
 - **Locales**: UI strings live in `tools/i18n/strings.json` (`"中文": ["English", "繁體中文"]`) and backend strings in `internal/i18n/`; `frontend/js/locales.js` is generated — run `node tools/i18n/build-locales.js` to rebuild and `node tools/i18n/check-i18n.js` to verify missing or stale entries in both dictionaries.
-- **Checks**: `npx eslint --config eslint.config.check.mjs frontend/js` checks frontend syntax and undefined references (run `npm i -D eslint globals` first). The project has no automated tests yet.
+- **Scripts**: `scripts\build.bat` reads the version from `wails.json`, injects it via ldflags and also produces a versioned `build\bin\ZhiAi-Assistant-<version>-win-x64.exe` plus `.sha256`; `scripts\dev.bat` stops running instances before starting `wails dev`.
+- **Checks**: run `npm ci` and `npm run lint` inside `frontend`; on the Go side run `go vet ./...` and `go test ./...`. `.github/workflows/ci.yml` runs all of these on pushes and pull requests.
 
 ## Usage Tips
 
@@ -186,8 +187,10 @@ internal/i18n/           UI languages
 internal/platform/       Win32 window shell, tray, hotkeys, notifications, dialogs, autostart
 internal/service/        Frontend bindings, settings, backup and update logic
 internal/winstate/       Edge-docked window state machine (expanded / collapsed / pinned)
-frontend/                Sidebar and settings window (plain HTML/CSS/JS, no framework)
+frontend/                Sidebar and settings window (plain HTML/CSS/JS, no framework; package.json only manages lint deps)
+scripts/                 Dev and packaging scripts (dev.bat / build.bat)
 tools/i18n/              Locale entry lists and the locales.js generator
+.github/workflows/       CI checks and the tag-triggered release pipeline
 ```
 
 ## Tech Stack

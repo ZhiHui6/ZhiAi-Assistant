@@ -139,7 +139,7 @@
 
 ### 从源码构建
 
-依赖 Windows 10 / 11 x64、[Go](https://go.dev/dl/) 1.27+、[Wails CLI v2](https://wails.io/docs/gettingstarted/installation) 与 WebView2 Runtime；Node.js 可选，仅用于生成多语言词条和前端语法检查。
+依赖 Windows 10 / 11 x64、[Go](https://go.dev/dl/) 1.27+、[Wails CLI v2](https://wails.io/docs/gettingstarted/installation) 与 WebView2 Runtime；Node.js 可选，仅用于生成多语言词条与前端 lint。
 
 ```powershell
 go install github.com/wailsapp/wails/v2/cmd/wails@latest
@@ -157,7 +157,8 @@ wails build -clean                   # 先清理 build\bin 再构建
 - **发布**：推送 `v*` tag（如 `v1.0.0`）会触发 `.github/workflows/release.yml`，在 Windows 上自动构建并上传 `ZhiAi-Assistant.exe` 与同名 `.sha256` 校验文件。
 - **更新**：发布资产需包含 `ZhiAi-Assistant.exe` 与 `ZhiAi-Assistant.exe.sha256`（或带 `digest`），否则只能跳转发布页手动下载。
 - **多语言**：界面词条在 `tools/i18n/strings.json`（`"中文": ["English", "繁體中文"]`），后端词条在 `internal/i18n/`，`frontend/js/locales.js` 为生成物；改动后运行 `node tools/i18n/build-locales.js` 重新生成，`node tools/i18n/check-i18n.js` 校验两套词典的缺失与废弃词条。
-- **检查**：`npx eslint --config eslint.config.check.mjs frontend/js` 检查前端语法与未定义引用（先 `npm i -D eslint globals`）；项目暂不含自动化测试。
+- **脚本**：`scripts\build.bat` 从 `wails.json` 读取版本号注入 ldflags，并额外生成带版本号的 `build\bin\ZhiAi-Assistant-<版本>-win-x64.exe` 与 `.sha256`；`scripts\dev.bat` 先结束已有实例再启动 `wails dev`。
+- **检查**：前端在 `frontend` 目录执行 `npm ci` 与 `npm run lint`；Go 侧执行 `go vet ./...` 与 `go test ./...`。以上检查由 `.github/workflows/ci.yml` 在推送与 PR 时自动运行。
 
 ## 使用要点
 
@@ -186,8 +187,10 @@ internal/i18n/           界面语言
 internal/platform/       Win32 窗口壳、托盘、热键、通知、对话框、开机自启
 internal/service/        暴露给前端的绑定层、设置、备份与更新逻辑
 internal/winstate/       贴边窗口状态机（展开 / 收起 / 钉住）
-frontend/                侧边栏与设置窗口（原生 HTML/CSS/JS，无框架）
+frontend/                侧边栏与设置窗口（原生 HTML/CSS/JS，无框架；package.json 仅管理 lint 依赖）
+scripts/                 开发与打包脚本（dev.bat / build.bat）
 tools/i18n/              多语言词条清单与 locales.js 生成脚本
+.github/workflows/       CI 检查与 tag 触发的发布流水线
 ```
 
 ## 技术栈

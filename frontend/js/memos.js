@@ -391,7 +391,7 @@ export function createMemos() {
     }
   }
 
-  function openMemoMenu(event, ref, card) {
+  function openMemoMenu(event, ref, card, cancelAutosave) {
     const note = ref.note;
     if (!note) return;
     openContextMenu(event.clientX, event.clientY, [
@@ -417,7 +417,7 @@ export function createMemos() {
         icon: 'i-trash',
         danger: true,
         action: () => {
-          clearTimer();
+          cancelAutosave();
           removeMemo(note);
         },
       },
@@ -492,7 +492,7 @@ export function createMemos() {
       if (card.classList.contains('editing')) return;
       e.preventDefault();
       e.stopPropagation();
-      openMemoMenu(e, ref, card);
+      openMemoMenu(e, ref, card, clearTimer);
     });
     const row = el('div', 'memo-row');
     const ta = el('textarea', 'memo-text');

@@ -1,6 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 set "VER="
 for /f "tokens=2 delims=:" %%i in ('findstr /c:"productVersion" wails.json') do set "VER=%%i"
