@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.5.0]
+
+### Added
+
+- New "Visible tabs" setting: freely show or hide the Memos, To-do, Shelf, Timers, Shutdown, Usage and Battery tabs under Settings → Appearance, keeping at least one visible, with a one-click "Show all" reset.
+- Battery page now shows the connection type: device cards display `[ Bluetooth ]`, `[ 2.4G ]` or `[ USB ]`, and the tag can be turned off under Settings → Battery.
+- Battery settings gain an auto-refresh interval (30 s / 1 min / 2 min / 5 min / Manual only) and a low-battery threshold (10% / 15% / 20% / 30%).
+- New low-battery alert: choose a tray message or in-panel alert with preview, plus an optional sound (with preview and custom WAV) and card edge effect (Breathing pulse / Sweeping light / Double flash / Off); the Battery tab also shows a red dot.
+- To-do reminders gain a sound setting with preview and custom WAV support.
+- Pinned memos now show a pin badge.
+
+### Improved
+
+- Battery cards rearranged: the device type tag now sits to the right of the device name in the accent style, and the connection type is shown as borderless `[ 2.4G ]`.
+- Range sliders in Settings now show the filled progress.
+- Unsaved new memos are discarded when nothing was typed, so no empty memo is created; pasting or dropping an attachment saves the draft first.
+- Memo palette refined: all eight color markers were recalibrated, and the slate gray too close to the default was replaced with berry purple; legacy colors map to the new ones automatically.
+- Help page and both READMEs cover visible tabs, connection type and low-battery alerts.
+
+### Fixed
+
+- Fixed setting changes such as "Show connection type" not refreshing the sidebar instantaneously.
+- Fixed the low-battery tray message preview not appearing.
+- Fixed the close button on the To-do date filter chip not responding.
+
 ## [1.4.0]
 
 ### Added
@@ -102,6 +127,7 @@
 
 First public release.
 
+[1.5.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.0
 [1.4.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.4.0
 [1.3.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.3.0
 [1.2.1]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.2.1

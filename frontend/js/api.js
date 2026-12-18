@@ -23,6 +23,7 @@ export const App = {
   getSettings: () => call('App', 'GetSettings'),
   defaults: () => call('App', 'Defaults'),
   preview: (s) => call('App', 'Preview', s),
+  previewBatteryLowAlert: (mode, sound, effect) => call('App', 'PreviewBatteryLowAlert', mode, sound, effect),
   apply: (s) => call('App', 'Apply', s),
   revert: () => call('App', 'Revert'),
   locale: () => call('App', 'Locale'),

@@ -15,6 +15,7 @@ type PeripheralBattery struct {
 	Name       string
 	HardwareID string
 	Protocol   string
+	Connection string
 	Percent    int
 	Charging   bool
 	Supported  bool
@@ -35,6 +36,7 @@ type hidInterface struct {
 	featureLen  int
 	name        string
 	container   string
+	connection  string
 	btBattery   int
 	featureBatt int
 }
@@ -50,6 +52,7 @@ type peripheralGroup struct {
 	vendorPath      string
 	vendorInputLen  int
 	vendorOutputLen int
+	conn            string
 	btBattery       int
 	featureBatt     int
 }
@@ -154,6 +157,10 @@ const (
 	evisionBudget      = 3 * time.Second
 	evisionResendEvery = 600 * time.Millisecond
 	inputIdleGate      = 150 * time.Millisecond
+
+	connectionBluetooth = "bluetooth"
+	connection24G       = "2.4g"
+	connectionUSB       = "usb"
 )
 
 var (
@@ -232,6 +239,7 @@ func ReadPeripheralBatteries() []PeripheralBattery {
 			Name:       group.displayName(),
 			HardwareID: group.hardwareID(),
 			Protocol:   group.protocol(),
+			Connection: group.connection(),
 			Percent:    percent,
 			Charging:   charging,
 			Supported:  percent >= 0,
@@ -284,12 +292,44 @@ func (g *peripheralGroup) add(item hidInterface) {
 		g.vendorInputLen = item.inputLen
 		g.vendorOutputLen = item.outputLen
 	}
+	if connectionRank(item.connection) > connectionRank(g.conn) {
+		g.conn = item.connection
+	}
 	if item.btBattery >= 0 && (g.btBattery < 0 || item.btBattery > g.btBattery) {
 		g.btBattery = item.btBattery
 	}
 	if item.featureBatt >= 0 && g.featureBatt < 0 {
 		g.featureBatt = item.featureBatt
 	}
+}
+
+func connectionRank(connection string) int {
+	switch connection {
+	case connectionBluetooth:
+		return 3
+	case connection24G:
+		return 2
+	case connectionUSB:
+		return 1
+	}
+	return 0
+}
+
+var wireless24GDevices = map[string]struct{}{
+	"25A7:2420": {}, // ROYALAXE Y98 2.4G 接收器
+	"35BB:D00B": {}, // HECATE G5M Pro 2.4G 接收器
+}
+
+func (g *peripheralGroup) connection() string {
+	if g.btBattery >= 0 {
+		return connectionBluetooth
+	}
+	if g.conn == connectionUSB {
+		if _, ok := wireless24GDevices[g.hardwareID()]; ok {
+			return connection24G
+		}
+	}
+	return g.conn
 }
 
 func (g *peripheralGroup) hardwareID() string {
@@ -404,6 +444,7 @@ func enumerateHIDInterfaces() []hidInterface {
 			devInst:     devInfo.devInst,
 			name:        deviceName(devInfo.devInst),
 			container:   deviceContainer(devInfo.devInst),
+			connection:  deviceConnection(devInfo.devInst, path),
 			btBattery:   deviceBattery(devInfo.devInst),
 			featureBatt: -1,
 		}
@@ -601,6 +642,67 @@ func deviceBattery(devInst uint32) int {
 		inst = parent
 	}
 	return -1
+}
+
+func deviceConnection(devInst uint32, path string) string {
+	upperPath := strings.ToUpper(path)
+	if strings.Contains(upperPath, "#00001124-") || strings.Contains(upperPath, "#00001812-") {
+		return connectionBluetooth
+	}
+	usb := false
+	wireless24G := false
+	for inst, depth := devInst, 0; inst != 0 && depth < 10; depth++ {
+		instanceID := deviceStringProperty(inst, devPropKeyInstanceID)
+		if isBluetoothInstanceID(instanceID) {
+			return connectionBluetooth
+		}
+		if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(instanceID)), `USB\`) {
+			usb = true
+		}
+		if is24GDeviceName(deviceStringProperty(inst, devPropKeyBusReportedDesc)) ||
+			is24GDeviceName(deviceStringProperty(inst, devPropKeyFriendlyName)) {
+			wireless24G = true
+		}
+		var parent uint32
+		ok, _, _ := procCMGetParent.Call(uintptr(unsafe.Pointer(&parent)), uintptr(inst), 0)
+		if ok != 0 || parent == 0 {
+			break
+		}
+		inst = parent
+	}
+	if usb {
+		if wireless24G {
+			return connection24G
+		}
+		return connectionUSB
+	}
+	return ""
+}
+
+func isBluetoothInstanceID(instanceID string) bool {
+	upper := strings.ToUpper(strings.TrimSpace(instanceID))
+	if upper == "" {
+		return false
+	}
+	return strings.HasPrefix(upper, `BTHENUM\`) ||
+		strings.HasPrefix(upper, `BTHLE\`) ||
+		strings.HasPrefix(upper, `BTHLEDEVICE\`) ||
+		strings.HasPrefix(upper, `BTH\`) ||
+		strings.Contains(upper, `{00001124-0000-1000-8000-00805F9B34FB}`) ||
+		strings.Contains(upper, `{00001812-0000-1000-8000-00805F9B34FB}`)
+}
+
+func is24GDeviceName(name string) bool {
+	lower := strings.ToLower(strings.TrimSpace(name))
+	if lower == "" {
+		return false
+	}
+	for _, keyword := range []string{"2.4g", "2.4 g", "wireless", "receiver", "无线"} {
+		if strings.Contains(lower, keyword) {
+			return true
+		}
+	}
+	return false
 }
 
 func deviceStringProperty(devInst uint32, key devPropKey) string {

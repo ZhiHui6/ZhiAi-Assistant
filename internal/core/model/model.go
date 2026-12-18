@@ -27,19 +27,19 @@ type MemosData struct {
 }
 
 type Todo struct {
-	ID          string        `json:"id"`
-	Title       string        `json:"title"`
-	Note        string        `json:"note,omitempty"`
-	Done        bool          `json:"done"`
-	Priority    int           `json:"priority"`
-	DueDate     *string       `json:"dueDate,omitempty"`
-	DueTime     *string       `json:"dueTime,omitempty"`
-	Repeat      string        `json:"repeat,omitempty"`
-	Remind      *int          `json:"remind,omitempty"`
-	RemindedAt  *time.Time    `json:"remindedAt,omitempty"`
-	Order       int           `json:"order"`
-	CreatedAt   time.Time     `json:"createdAt"`
-	CompletedAt *time.Time    `json:"completedAt,omitempty"`
+	ID          string     `json:"id"`
+	Title       string     `json:"title"`
+	Note        string     `json:"note,omitempty"`
+	Done        bool       `json:"done"`
+	Priority    int        `json:"priority"`
+	DueDate     *string    `json:"dueDate,omitempty"`
+	DueTime     *string    `json:"dueTime,omitempty"`
+	Repeat      string     `json:"repeat,omitempty"`
+	Remind      *int       `json:"remind,omitempty"`
+	RemindedAt  *time.Time `json:"remindedAt,omitempty"`
+	Order       int        `json:"order"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	CompletedAt *time.Time `json:"completedAt,omitempty"`
 }
 
 type TodosData struct {
@@ -154,6 +154,7 @@ type Settings struct {
 	HideLaunchNames       bool     `json:"hideLaunchNames"`
 	HideLaunch            bool     `json:"hideLaunch"`
 	HiddenUsagePlatforms  []string `json:"hiddenUsagePlatforms"`
+	HiddenTabs            []string `json:"hiddenTabs"`
 	UsageProgressMode     string   `json:"usageProgressMode"`
 	MemoAttachmentLimit   int      `json:"memoAttachmentLimit"`
 	HideMemoPreview       bool     `json:"hideMemoPreview"`
@@ -168,39 +169,52 @@ type Settings struct {
 	TodoDefaultScope      string   `json:"todoDefaultScope"`
 	TodoShowNote          bool     `json:"todoShowNote"`
 	TodoReminders         bool     `json:"todoReminders"`
+	TodoSound             string   `json:"todoSound"`
+	BatteryRefreshSeconds int      `json:"batteryRefreshSeconds"`
+	BatteryLowPercent     int      `json:"batteryLowPercent"`
+	BatteryLowAlert       string   `json:"batteryLowAlert"`
+	BatteryLowSound       string   `json:"batteryLowSound"`
+	BatteryLowEffect      string   `json:"batteryLowEffect"`
+	BatteryHideConnection bool     `json:"batteryHideConnection"`
 }
 
 func DefaultSettings() Settings {
 	return Settings{
-		Edge:                "right",
-		PanelWidth:          340,
-		Peek:                30,
-		TargetMonitor:       -1,
-		Hotkey:              "ctrl+alt+space",
-		Language:            "auto",
-		EdgeEnabled:         false,
-		Autostart:           false,
-		Opacity:             0.8,
-		Background:          "#0a0c11",
-		Animations:          true,
-		ShowClock:           true,
-		ShowCalendar:        true,
-		AlarmSound:          "chime",
-		CountdownSound:      "chime",
-		RingEffect:          "pulse",
-		MaxAlarms:           8,
-		LaunchColumns:       5,
-		LaunchRows:          1,
-		LaunchIconSize:      32,
-		ShelfView:           "grid",
-		ShelfScale:          "normal",
-		MountView:           "list",
-		MountScale:          "normal",
-		UsageProgressMode:   "remaining",
-		MemoAttachmentLimit: 200,
-		UpdateIntervalHours: 6,
-		TodoDefaultScope:    "today",
-		TodoShowNote:        true,
-		TodoReminders:       true,
+		Edge:                  "right",
+		PanelWidth:            340,
+		Peek:                  30,
+		TargetMonitor:         -1,
+		Hotkey:                "ctrl+alt+space",
+		Language:              "auto",
+		EdgeEnabled:           false,
+		Autostart:             false,
+		Opacity:               0.8,
+		Background:            "#0a0c11",
+		Animations:            true,
+		ShowClock:             true,
+		ShowCalendar:          true,
+		AlarmSound:            "chime",
+		CountdownSound:        "chime",
+		RingEffect:            "pulse",
+		MaxAlarms:             8,
+		LaunchColumns:         5,
+		LaunchRows:            1,
+		LaunchIconSize:        32,
+		ShelfView:             "grid",
+		ShelfScale:            "normal",
+		MountView:             "list",
+		MountScale:            "normal",
+		UsageProgressMode:     "remaining",
+		MemoAttachmentLimit:   200,
+		UpdateIntervalHours:   6,
+		TodoDefaultScope:      "today",
+		TodoShowNote:          true,
+		TodoReminders:         true,
+		TodoSound:             "chime",
+		BatteryRefreshSeconds: 60,
+		BatteryLowPercent:     20,
+		BatteryLowAlert:       "tray",
+		BatteryLowSound:       "chime",
+		BatteryLowEffect:      "pulse",
 	}
 }

@@ -44,6 +44,11 @@ var uiTable = map[string]entry{
 	"已就绪":           {"Ready", "已就緒"},
 	"界面初始化失败":       {"Interface failed to start", "介面初始化失敗"},
 	"启动超时":          {"Startup timed out", "啟動逾時"},
+	"电量偏低":          {"Low battery", "電量偏低"},
+	"设备":            {"Device", "裝置"},
+	"键盘":            {"Keyboard", "鍵盤"},
+	"鼠标":            {"Mouse", "滑鼠"},
+	"%s 电量仅剩 %d%%":  {"%s battery is at %d%%", "%s 電量僅剩 %d%%"},
 }
 
 var current atomic.Value

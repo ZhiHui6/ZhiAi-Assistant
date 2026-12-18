@@ -46,7 +46,9 @@ window.addEventListener('resize', updateLaunchCells);
 
 const BATTERY_TICK_MS = 15000;
 
+const TAB_IDS = ['memos', 'todos', 'shelf', 'timers', 'shutdown', 'usage', 'battery'];
 let activeTab = 'memos';
+let hiddenTabs = new Set();
 let pinned = false;
 let peekSetting = 6;
 let windowDpi = 96;
@@ -184,6 +186,25 @@ function applyAppearance(s) {
   if (typeof s.peek === 'number') peekSetting = s.peek;
   updatePeekVar();
   applyShelfView(s);
+  applyTabVisibility(s);
+}
+
+function visibleTabIds() {
+  return TAB_IDS.filter((id) => !hiddenTabs.has(id));
+}
+
+function applyTabVisibility(s) {
+  const raw = s && Array.isArray(s.hiddenTabs) ? s.hiddenTabs : [];
+  const hidden = new Set(raw.filter((id) => TAB_IDS.includes(id)));
+  if (hidden.size >= TAB_IDS.length) hidden.clear();
+  hiddenTabs = hidden;
+  document.querySelectorAll('#tabs .tab').forEach((tab) => {
+    tab.hidden = hiddenTabs.has(tab.dataset.tab);
+  });
+  if (hiddenTabs.has(activeTab)) {
+    switchTab(visibleTabIds()[0] || 'memos');
+    refreshTab(activeTab);
+  }
 }
 
 const SHELF_SCALES = {
@@ -255,6 +276,9 @@ function commitActiveEditor() {
 }
 
 function switchTab(tab) {
+  if (!TAB_IDS.includes(tab) || hiddenTabs.has(tab)) {
+    tab = visibleTabIds()[0] || 'memos';
+  }
   commitActiveEditor();
   activeTab = tab;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
@@ -344,7 +368,7 @@ onEvent('settings:changed', (s) => {
   const prevHidePreview = pref('hideMemoPreview', false);
   setPrefs(s);
   if (pref('hideMemoPreview', false) !== prevHidePreview) memos.refresh();
-  todos.applySettings();
+  battery.applySettings();
   applyAppearance(s);
   if (s && s.language) {
     App.locale()
@@ -511,16 +535,20 @@ App.isDebug()
   })
   .catch(() => {});
 
-['memos', 'todos', 'shelf', 'timers', 'shutdown', 'usage', 'battery'].forEach((tab) => {
+function refreshTab(tab) {
+  if (tab === 'shelf') shelf.refresh();
+  if (tab === 'todos') todos.refresh();
+  if (tab === 'memos') memos.refresh();
+  if (tab === 'timers') timers.refresh();
+  if (tab === 'shutdown') shutdown.refresh();
+  if (tab === 'usage') usage.refresh();
+  if (tab === 'battery') battery.activate();
+}
+
+TAB_IDS.forEach((tab) => {
   document.querySelector(`.tab[data-tab="${tab}"]`).addEventListener('click', () => {
     if (activeTab === tab) return;
-    if (tab === 'shelf') shelf.refresh();
-    if (tab === 'todos') todos.refresh();
-    if (tab === 'memos') memos.refresh();
-    if (tab === 'timers') timers.refresh();
-    if (tab === 'shutdown') shutdown.refresh();
-    if (tab === 'usage') usage.refresh();
-    if (tab === 'battery') battery.activate();
+    refreshTab(tab);
   });
 });
 

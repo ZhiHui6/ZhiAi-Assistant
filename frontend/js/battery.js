@@ -1,9 +1,34 @@
-import { Battery, el, svgIcon, toast } from './api.js';
+import { Battery, el, onEvent, toast } from './api.js';
+import { pref } from './prefs.js';
 import { onLocaleChange, t, tp } from './strings.js';
 
 const ROLE = { keyboard: '键盘', mouse: '鼠标' };
-const AUTO_REFRESH_MS = 60000;
+const CONNECTION = { bluetooth: '蓝牙', '2.4g': '2.4G', usb: 'USB' };
 const BOOST_MS = 120000;
+const ALERT_RING_LIMIT = 60000;
+const PREVIEW_ALERT_LIMIT = 6000;
+
+function normalizeAlertEffect(value) {
+  return value === 'sweep' || value === 'flash' || value === 'off' ? value : 'pulse';
+}
+
+function deviceKey(device) {
+  return device?.hardwareId || `${device?.kind || ''}|${device?.name || ''}`;
+}
+
+function refreshIntervalMs() {
+  const seconds = Number(pref('batteryRefreshSeconds', 60));
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0;
+}
+
+function lowBatteryPercent() {
+  const value = Number(pref('batteryLowPercent', 20));
+  return Number.isFinite(value) && value > 0 ? value : 20;
+}
+
+function hideConnectionTag() {
+  return !!pref('batteryHideConnection', false);
+}
 
 function updatedTime(value) {
   if (!value) return '';
@@ -33,6 +58,9 @@ export function createBattery() {
   const hintEl = document.getElementById('batteryHint');
   const countEl = document.getElementById('batteryCount');
   const refreshBtn = document.getElementById('batteryRefresh');
+  const alertEl = document.getElementById('batteryAlert');
+  const alertText = document.getElementById('batteryAlertText');
+  const alertClose = document.getElementById('batteryAlertClose');
   let state = { devices: [], updatedAt: '' };
   let loading = false;
   let loaded = false;
@@ -40,9 +68,19 @@ export function createBattery() {
   let sequence = 0;
   let boostUntil = 0;
   let lastQueryAt = 0;
+  let alertActive = false;
+  let alertEffect = 'pulse';
+  let alertPreview = false;
+  let alertKeys = new Set();
+  let alertTimer = null;
 
   function roleLabel(kind) {
     return t(ROLE[kind] || '设备');
+  }
+
+  function connectionLabel(connection) {
+    const label = CONNECTION[connection];
+    return label ? t(label) : connection || '';
   }
 
   function syncCount() {
@@ -70,22 +108,20 @@ export function createBattery() {
     hintEl.textContent = time ? t('更新于') + ' ' + time : t('读取键盘与鼠标电量');
   }
 
-  function renderCard(device) {
+  function renderCard(device, index) {
     const role = roleLabel(device.kind);
     const name = device.name || role;
-    const meta = [device.hardwareId, device.protocol, device.source ? t(device.source) : ''].filter(Boolean).join(' · ');
-    const subtitle = meta || (device.name ? role : '');
-    const card = el('div', 'battery-card');
+    const card = el('div', 'battery-card ring-target');
     card.dataset.kind = device.kind;
+    const alerting = alertActive && (alertPreview ? index === 0 : alertKeys.has(deviceKey(device)));
+    if (alerting && alertEffect !== 'off') card.classList.add('battery-ringing', alertEffect);
 
     const supported = !!device.supported;
     const percent = Math.max(0, Math.min(100, Math.round(Number(device.percent) || 0)));
-    card.dataset.low = supported && percent <= 20 ? 'true' : 'false';
+    const lowPercent = lowBatteryPercent();
+    card.dataset.low = supported && percent <= lowPercent ? 'true' : 'false';
 
     const head = el('div', 'battery-card-head');
-    const icon = el('div', 'battery-icon');
-    icon.appendChild(svgIcon(device.kind === 'mouse' ? 'i-mouse' : 'i-keyboard'));
-    const title = el('div', 'battery-title');
     const nameEl = el('button', 'battery-name', name);
     nameEl.type = 'button';
     nameEl.title = t('打开配置程序');
@@ -96,18 +132,11 @@ export function createBattery() {
         toast(String(err).replace(/^Error:\s*/, ''));
       }
     });
-    const nameRow = el('div', 'battery-name-row');
-    nameRow.appendChild(nameEl);
-    nameRow.appendChild(el('span', 'battery-type-tag', roleLabel(device.kind)));
-    title.appendChild(nameRow);
-    if (subtitle) {
-      title.appendChild(el('div', 'battery-role', subtitle));
-    }
     const pct = el('div', 'battery-pct');
     pct.appendChild(el('span', 'battery-pct-num', supported ? String(percent) : '--'));
     if (supported) pct.appendChild(el('span', 'battery-pct-unit', '%'));
-    head.appendChild(icon);
-    head.appendChild(title);
+    head.appendChild(nameEl);
+    head.appendChild(el('span', 'battery-type-tag', roleLabel(device.kind)));
     head.appendChild(pct);
     card.appendChild(head);
 
@@ -124,6 +153,13 @@ export function createBattery() {
     connected.appendChild(el('i', 'battery-dot'));
     connected.appendChild(el('span', '', device.online === false ? t('休眠或未响应') : t('已连接')));
     foot.appendChild(connected);
+    const connLabel = hideConnectionTag() ? '' : connectionLabel(device.connection);
+    const connText = connLabel ? '[ ' + connLabel + ' ]' : '';
+    if (connText) {
+      const connTag = el('span', 'battery-conn-tag', connText);
+      connTag.dataset.connection = device.connection;
+      foot.appendChild(connTag);
+    }
     if (!supported) {
       foot.appendChild(el('span', 'battery-state', t('未提供电量')));
       card.appendChild(foot);
@@ -136,7 +172,7 @@ export function createBattery() {
       foot.appendChild(el('span', 'battery-state ok', t('电量充满')));
     } else if (percent > 60) {
       foot.appendChild(el('span', 'battery-state ok', t('电量充足')));
-    } else if (percent > 20) {
+    } else if (percent > lowPercent) {
       foot.appendChild(el('span', 'battery-state', t('电量正常')));
     } else {
       foot.appendChild(el('span', 'battery-state low', t('电量偏低')));
@@ -147,6 +183,7 @@ export function createBattery() {
   }
 
   function render() {
+    document.body.classList.toggle('battery-alerting', alertActive);
     syncHint();
     syncCount();
     listEl.innerHTML = '';
@@ -159,7 +196,30 @@ export function createBattery() {
       listEl.appendChild(el('div', 'battery-empty', t('未检测到键盘或鼠标')));
       return;
     }
-    state.devices.forEach((device) => listEl.appendChild(renderCard(device)));
+    state.devices.forEach((device, index) => listEl.appendChild(renderCard(device, index)));
+  }
+
+  function stopAlert(clearBanner = false) {
+    if (alertTimer) {
+      clearTimeout(alertTimer);
+      alertTimer = null;
+    }
+    alertActive = false;
+    alertPreview = false;
+    alertKeys = new Set();
+    document.body.classList.remove('battery-alerting');
+    render();
+    if (clearBanner && alertEl) alertEl.hidden = true;
+  }
+
+  function startAlert(payload) {
+    if (alertTimer) clearTimeout(alertTimer);
+    alertActive = true;
+    alertPreview = !!payload?.preview;
+    alertEffect = normalizeAlertEffect(payload?.effect || pref('batteryLowEffect', 'pulse'));
+    alertKeys = new Set((payload?.devices || []).map(deviceKey).filter(Boolean));
+    alertTimer = setTimeout(() => stopAlert(alertPreview), alertPreview ? PREVIEW_ALERT_LIMIT : ALERT_RING_LIMIT);
+    render();
   }
 
   function hasReadableBattery(state) {
@@ -201,10 +261,22 @@ export function createBattery() {
 
   function tick() {
     if (!loaded || loading) return;
-    if (Date.now() < boostUntil || Date.now() - lastQueryAt >= AUTO_REFRESH_MS) load(true);
+    const interval = refreshIntervalMs();
+    if (interval <= 0) return;
+    if (Date.now() < boostUntil || Date.now() - lastQueryAt >= interval) load(true);
   }
 
   refreshBtn.addEventListener('click', () => refresh(true));
+  if (alertClose) {
+    alertClose.addEventListener('click', () => stopAlert(true));
+  }
+  onEvent('battery:low', (payload) => {
+    const message = payload?.message || t('电量偏低');
+    if (alertText) alertText.textContent = message;
+    if (alertEl) alertEl.hidden = false;
+    startAlert(payload);
+    load(false);
+  });
   onLocaleChange(render);
 
   function refresh(force) {
@@ -213,12 +285,19 @@ export function createBattery() {
   }
 
   function activate() {
-    if (loaded && !failed && Date.now() - lastQueryAt < AUTO_REFRESH_MS) {
+    const interval = refreshIntervalMs();
+    if (loaded && !failed && (interval <= 0 || Date.now() - lastQueryAt < interval)) {
       render();
       return;
     }
     refresh(true);
   }
 
-  return { refresh, activate, tick };
+  function applySettings() {
+    if (!loaded) return;
+    if (alertActive) alertEffect = normalizeAlertEffect(pref('batteryLowEffect', 'pulse'));
+    render();
+  }
+
+  return { refresh, activate, tick, applySettings };
 }

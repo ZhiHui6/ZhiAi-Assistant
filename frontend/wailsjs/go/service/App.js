@@ -166,6 +166,10 @@ export function Preview(arg1) {
   return window['go']['service']['App']['Preview'](arg1);
 }
 
+export function PreviewBatteryLowAlert(arg1, arg2, arg3) {
+  return window['go']['service']['App']['PreviewBatteryLowAlert'](arg1, arg2, arg3);
+}
+
 export function PreviewTimerSound(arg1) {
   return window['go']['service']['App']['PreviewTimerSound'](arg1);
 }

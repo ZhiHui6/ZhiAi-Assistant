@@ -10,7 +10,7 @@
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?logo=windows&logoColor=white">
   <img alt="Go 1.27+" src="https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white">
   <img alt="Wails v2" src="https://img.shields.io/badge/Wails-v2-DF0000">
-  <img alt="version 1.4.0" src="https://img.shields.io/badge/version-1.4.0-2F6FED">
+  <img alt="version 1.5.0" src="https://img.shields.io/badge/version-1.5.0-2F6FED">
   <img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue">
 </p>
 
@@ -86,9 +86,9 @@ Schedule a shutdown by minute countdown or at a specific time; a confirmation st
 
 ### 5. Memos
 
-Click New to create a memo that is saved immediately and opened for editing; it auto-saves when you pause, without interrupting your flow.
+Click New to open a memo for editing; it auto-saves as you type, and nothing is created if you leave it empty.
 
-- `#tag` grouping, full-text search, pinning and 9 color markers.
+- `#tag` grouping, full-text search, pinning and 9 color markers; pinned memos carry a pin badge.
 - Card actions moved into the context menu: change color, add files / links, pin and delete, without occupying hover buttons.
 - Attach images, audio, video, text files or links with the paperclip button, or drop files straight onto a memo card. Attachments are copied into the data folder and included in backups.
 - `Enter` ends editing, `Ctrl+Enter` starts a new paragraph, `Shift+Enter` inserts a line break.
@@ -122,8 +122,10 @@ Aggregates quotas, reset dates and last-updated times for Qoder, WorkBuddy, Trae
 
 ### 9. Battery
 
-Shows the battery level of the connected keyboard and mouse. It reads when you switch to the battery page, auto-refreshes every 60 seconds, and reads immediately when you click Refresh.
+Shows the battery level, device type and connection type (`[ Bluetooth ]`, `[ 2.4G ]`, `[ USB ]`) of the connected keyboard and mouse. It reads when you switch to the battery page, auto-refreshes at the configured interval, and reads immediately when you click Refresh.
 
+- **Configurable**: Settings → Battery lets you change the auto-refresh interval (30 s / 1 min / 2 min / 5 min / Manual only), low-battery threshold (10%–30%) and whether the connection type is shown.
+- **Low-battery alert**: when the level is at or below the threshold, a tray message or in-panel alert fires once, with an optional sound (10 built-in sounds, preview or custom WAV) and card edge effect (Breathing pulse / Sweeping light / Double flash / Off); the Battery tab also shows a red dot, and the alert can be previewed in Settings.
 - **Adaptive refresh**: polling speeds up when entering the page, on manual refresh or when the battery changes, then falls back when idle to reduce device load; auto-refresh only runs while the panel is expanded and the battery page is visible.
 - **Layered detection**: generic Windows / Bluetooth / HID probing comes first, with EVision, ROYALAXE and other vendor drivers as per-device fallback; the data source and update status are shown.
 - Devices that do not report battery are marked "No battery info"; querying 2.4G wireless devices waits for the keyboard and mouse to idle briefly, and results are cached for 30 seconds.
@@ -154,7 +156,7 @@ wails build -debug -windowsconsole   # debug build, logs to the current console 
 wails build -clean                   # clean build\bin first, then build
 ```
 
-- **Version**: the in-app version comes from `Version` in `internal/buildinfo/buildinfo.go` (default 1.4.0). Before a release it should match `info.productVersion` in `wails.json`; override it with `wails build -ldflags "-X zhi-ai-assistant/internal/buildinfo.Version=<version>"`. The release tag must equal the version (e.g. `v1.0.0`), otherwise "Check for updates" reports incorrectly.
+- **Version**: the in-app version comes from `Version` in `internal/buildinfo/buildinfo.go` (default 1.5.0). Before a release it should match `info.productVersion` in `wails.json`; override it with `wails build -ldflags "-X zhi-ai-assistant/internal/buildinfo.Version=<version>"`. The release tag must equal the version (e.g. `v1.0.0`), otherwise "Check for updates" reports incorrectly.
 - **Release**: pushing a `v*` tag (e.g. `v1.0.0`) triggers `.github/workflows/release.yml`, which builds on Windows and uploads `ZhiAi-Assistant.exe` plus a same-named `.sha256` checksum.
 - **Updates**: release assets must include `ZhiAi-Assistant.exe` and `ZhiAi-Assistant.exe.sha256` (or a `digest`); otherwise the app can only open the release page for a manual download.
 - **Locales**: UI strings live in `tools/i18n/strings.json` (`"中文": ["English", "繁體中文"]`) and backend strings in `internal/i18n/`; `frontend/js/locales.js` is generated — run `node tools/i18n/build-locales.js` to rebuild and `node tools/i18n/check-i18n.js` to verify missing or stale entries in both dictionaries.
@@ -166,7 +168,7 @@ wails build -clean                   # clean build\bin first, then build
 - **Docking**: the panel docks to the left or right screen edge, expands as the mouse approaches and collapses about 0.2s after it leaves, keeping a bookmark bar when collapsed. The pin holds it open temporarily, disabling auto-hide keeps it always visible, and `Esc` collapses it manually.
 - **Tray & hotkeys**: left-click the tray icon to summon the panel; right-click for show/collapse, pin, auto-hide, start with Windows, settings and quit. The global hotkey defaults to `Ctrl+Alt+Space`; if taken, alternative combinations are tried automatically and reported in the tray.
 - **Multiple monitors**: choose the dock monitor and left/right edge in settings.
-- **Appearance & language**: adjustable glass opacity, surface tint, 12-hour clock, reduced motion and panel/bookmark width; supports Simplified Chinese, English and Traditional Chinese, following the system by default.
+- **Appearance & language**: adjustable glass opacity, surface tint, 12-hour clock, reduced motion and panel/bookmark width, plus a "Visible tabs" setting to hide or show any tab (keeping at least one); supports Simplified Chinese, English and Traditional Chinese, following the system by default.
 - **Caution**: scheduled shutdown really powers off the PC (up to 7 days); "Full reset" deletes all data in the current storage location irreversibly — export a backup first.
 
 ## Data & Privacy

@@ -49,6 +49,9 @@ func (s *Battery) mergeLastGood(devices []platform.PeripheralBattery) []platform
 				device.Source = prev.Source
 				device.Freshness = "cached"
 				device.Online = false
+				if device.Connection == "" {
+					device.Connection = prev.Connection
+				}
 			}
 		}
 		if device.Supported {
@@ -57,6 +60,7 @@ func (s *Battery) mergeLastGood(devices []platform.PeripheralBattery) []platform
 				Name:       device.Name,
 				HardwareID: device.HardwareID,
 				Protocol:   device.Protocol,
+				Connection: device.Connection,
 				Percent:    device.Percent,
 				Charging:   device.Charging,
 				Supported:  device.Supported,
@@ -88,6 +92,7 @@ func (s *Battery) Read(force bool) model.BatteryState {
 			Name:       device.Name,
 			HardwareID: device.HardwareID,
 			Protocol:   device.Protocol,
+			Connection: device.Connection,
 			Percent:    device.Percent,
 			Charging:   device.Charging,
 			Supported:  device.Supported,

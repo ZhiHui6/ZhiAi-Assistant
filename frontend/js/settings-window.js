@@ -2,6 +2,7 @@ import { App, onEvent, resolveLocale } from './api.js';
 import { captureStatic, getLocale, onLocaleChange, setLocale, t, tp } from './strings.js';
 import { enhanceSelect, refreshSelect } from './select.js';
 import { bindAriaTip } from './tooltip.js';
+import { addCustomSoundOption, fillSoundOptions } from './sound-picker.js';
 
 captureStatic();
 const bootSettings = await App.getSettings().catch(() => null);
@@ -52,6 +53,16 @@ const memoPreviewEl = document.getElementById('setMemoPreview');
 const todoScopeEl = document.getElementById('setTodoScope');
 const todoNoteEl = document.getElementById('setTodoNote');
 const todoRemindEl = document.getElementById('setTodoRemind');
+const todoSoundEl = document.getElementById('setTodoSound');
+const todoSoundTest = document.getElementById('todoSoundTest');
+const batteryRefreshEl = document.getElementById('setBatteryRefresh');
+const batteryLowEl = document.getElementById('setBatteryLow');
+const batteryLowAlertEl = document.getElementById('setBatteryLowAlert');
+const batteryLowAlertPreviewBtn = document.getElementById('batteryLowAlertPreview');
+const batteryLowSoundEl = document.getElementById('setBatteryLowSound');
+const batteryLowSoundTest = document.getElementById('batteryLowSoundTest');
+const batteryLowEffectEl = document.getElementById('setBatteryLowEffect');
+const batteryShowConnectionEl = document.getElementById('setBatteryShowConnection');
 const updateIntervalEl = document.getElementById('setUpdateInterval');
 const updateAutoDownloadEl = document.getElementById('setUpdateAutoDownload');
 const updateAutoInstallEl = document.getElementById('setUpdateAutoInstall');
@@ -64,6 +75,24 @@ const usagePlatformToggles = [
   { id: 'minimax', el: document.getElementById('setUsageMinimax') },
   { id: 'teleagent', el: document.getElementById('setUsageTeleAgent') },
 ];
+const tabTogglesEl = document.getElementById('tabToggles');
+const tabTogglesReset = document.getElementById('setTabsReset');
+const tabToggles = tabTogglesEl ? Array.from(tabTogglesEl.querySelectorAll('.tab-toggle')) : [];
+
+function setTabToggle(btn, on) {
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+function hiddenTabsFromControls() {
+  return tabToggles.filter((btn) => !btn.classList.contains('on')).map((btn) => btn.dataset.tab);
+}
+
+function applyHiddenTabs(list) {
+  const hidden = new Set(Array.isArray(list) ? list : []);
+  const allHidden = tabToggles.length > 0 && tabToggles.every((btn) => hidden.has(btn.dataset.tab));
+  tabToggles.forEach((btn) => setTabToggle(btn, allHidden || !hidden.has(btn.dataset.tab)));
+}
 const switchEls = Array.from(document.querySelectorAll('#pageSettings .switch'));
 const stateEls = switchEls.map((input) => document.getElementById(`${input.id}State`));
 const statusEl = document.getElementById('sStatus');
@@ -195,20 +224,31 @@ const PAIRS = [
 ];
 const pairOf = Object.fromEntries(PAIRS.map((pair) => [pair.key, pair]));
 
+function paintRange(input) {
+  const min = Number(input.min) || 0;
+  const max = Number(input.max) || 100;
+  const value = Number(input.value) || 0;
+  const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  input.style.setProperty('--range-progress', `${Math.min(100, Math.max(0, pct))}%`);
+}
+
 function setPairValue(pair, value) {
   const next = pair.clamp(value);
   pair.range.value = String(next);
   pair.num.value = String(next);
+  paintRange(pair.range);
   if (pair.hint) pair.hint.textContent = widthHintText();
 }
 
 function syncPairFromRange(pair) {
   pair.num.value = String(pair.clamp(pair.range.value));
+  paintRange(pair.range);
   if (pair.hint) pair.hint.textContent = widthHintText();
 }
 
 function syncPairFromNum(pair) {
   pair.range.value = String(pair.clamp(pair.num.value));
+  paintRange(pair.range);
   if (pair.hint) pair.hint.textContent = widthHintText();
 }
 
@@ -319,12 +359,20 @@ function collect() {
     hideLaunchNames: !launchNamesEl.checked,
     hideLaunch: !showLaunchEl.checked,
     hiddenUsagePlatforms: usagePlatformToggles.filter((item) => !item.el.checked).map((item) => item.id),
+    hiddenTabs: hiddenTabsFromControls(),
     usageProgressMode: usageProgressModeEl.value === 'used' ? 'used' : 'remaining',
     memoAttachmentLimit: Number(memoLimitEl.value),
     hideMemoPreview: !memoPreviewEl.checked,
     todoDefaultScope: todoScopeEl.value,
     todoShowNote: todoNoteEl.checked,
     todoReminders: todoRemindEl.checked,
+    todoSound: todoSoundEl.value,
+    batteryRefreshSeconds: Number(batteryRefreshEl.value),
+    batteryLowPercent: Number(batteryLowEl.value),
+    batteryLowAlert: batteryLowAlertEl.value,
+    batteryLowSound: batteryLowSoundEl.value,
+    batteryLowEffect: batteryLowEffectEl.value,
+    batteryHideConnection: !batteryShowConnectionEl.checked,
     updateIntervalHours: Number(updateIntervalEl.value),
     updateAutoDownload: updateAutoDownloadEl.checked,
     updateAutoInstall: updateAutoInstallEl.checked,
@@ -732,6 +780,79 @@ function commitNow() {
   persistNow();
 }
 
+function syncBatteryLowSoundState() {
+  const off = batteryLowAlertEl.value === 'none';
+  batteryLowSoundEl.disabled = off;
+  batteryLowSoundTest.disabled = off || batteryLowSoundEl.value === 'none';
+  batteryLowEffectEl.disabled = off;
+  refreshSelect(batteryLowSoundEl);
+  refreshSelect(batteryLowEffectEl);
+}
+
+function syncTodoSoundState() {
+  const off = !todoRemindEl.checked;
+  todoSoundEl.disabled = off;
+  todoSoundTest.disabled = off || todoSoundEl.value === 'none';
+  refreshSelect(todoSoundEl);
+}
+
+function syncBatteryLowAlertPreview() {
+  batteryLowAlertPreviewBtn.disabled = batteryLowAlertEl.value === 'none';
+  syncBatteryLowSoundState();
+}
+
+async function handleSoundChange(selectEl) {
+  const value = selectEl.value;
+  const previous = selectEl.dataset.savedSound || 'chime';
+  if (value === '__choose__') {
+    try {
+      const path = await App.pickSound();
+      if (!path) {
+        selectEl.value = previous;
+        refreshSelect(selectEl);
+        return;
+      }
+      const stored = 'file:' + path;
+      addCustomSoundOption(selectEl, stored);
+      selectEl.dataset.savedSound = stored;
+      refreshSelect(selectEl);
+      commitNow();
+    } catch (err) {
+      if (!/cancel|no file|取消|未選|未选/i.test(String(err))) statusEl.textContent = friendlyError(err);
+      selectEl.value = previous;
+      refreshSelect(selectEl);
+    }
+    return;
+  }
+  selectEl.dataset.savedSound = value;
+  refreshSelect(selectEl);
+  commitNow();
+}
+
+function previewSoundValue(value) {
+  if (!value || value === '__choose__' || value === 'none') return;
+  App.previewTimerSound(value).catch(() => flashStatus(t('无法播放该铃音')));
+}
+
+batteryLowAlertPreviewBtn.addEventListener('click', () => {
+  const mode = batteryLowAlertEl.value;
+  if (mode === 'none') return;
+  App.previewBatteryLowAlert(mode, batteryLowSoundEl.value, batteryLowEffectEl.value).catch((err) => {
+    statusEl.textContent = friendlyError(err);
+  });
+});
+
+batteryLowSoundEl.addEventListener('change', async () => {
+  await handleSoundChange(batteryLowSoundEl);
+  syncBatteryLowSoundState();
+});
+batteryLowSoundTest.addEventListener('click', () => previewSoundValue(batteryLowSoundEl.value));
+todoSoundEl.addEventListener('change', async () => {
+  await handleSoundChange(todoSoundEl);
+  syncTodoSoundState();
+});
+todoSoundTest.addEventListener('click', () => previewSoundValue(todoSoundEl.value));
+
 const RING_CLASSES = ['ringing', 'pulse', 'sweep', 'flash'];
 let ringPreviewTimer = null;
 
@@ -812,12 +933,22 @@ function fillControls(s) {
   usagePlatformToggles.forEach((item) => {
     item.el.checked = !hiddenUsage.has(item.id);
   });
+  applyHiddenTabs(s.hiddenTabs);
   usageProgressModeEl.value = s.usageProgressMode === 'used' ? 'used' : 'remaining';
   memoLimitEl.value = String(s.memoAttachmentLimit ?? 200);
   memoPreviewEl.checked = !s.hideMemoPreview;
   todoScopeEl.value = s.todoDefaultScope || 'today';
   todoNoteEl.checked = s.todoShowNote !== false;
   todoRemindEl.checked = s.todoReminders !== false;
+  todoSoundEl.dataset.savedSound = fillSoundOptions(todoSoundEl, s.todoSound || 'chime');
+  batteryRefreshEl.value = String(s.batteryRefreshSeconds ?? 60);
+  batteryLowEl.value = String(s.batteryLowPercent ?? 20);
+  batteryLowAlertEl.value = s.batteryLowAlert || 'tray';
+  batteryLowSoundEl.dataset.savedSound = fillSoundOptions(batteryLowSoundEl, s.batteryLowSound || 'chime');
+  batteryLowEffectEl.value = s.batteryLowEffect || 'pulse';
+  syncBatteryLowAlertPreview();
+  syncTodoSoundState();
+  batteryShowConnectionEl.checked = !s.batteryHideConnection;
   updateIntervalEl.value = String(s.updateIntervalHours ?? 6);
   updateAutoDownloadEl.checked = !!s.updateAutoDownload;
   updateAutoInstallEl.checked = !!s.updateAutoInstall;
@@ -834,7 +965,13 @@ function fillControls(s) {
   refreshSelect(ringEffectEl);
   refreshSelect(memoLimitEl);
   refreshSelect(todoScopeEl);
+  refreshSelect(todoSoundEl);
   refreshSelect(usageProgressModeEl);
+  refreshSelect(batteryRefreshEl);
+  refreshSelect(batteryLowEl);
+  refreshSelect(batteryLowAlertEl);
+  refreshSelect(batteryLowSoundEl);
+  refreshSelect(batteryLowEffectEl);
   paintSwitchStates();
   syncOutputs();
 }
@@ -871,9 +1008,40 @@ calendarFestivalsEl.addEventListener('change', commitNow);
 launchNamesEl.addEventListener('change', commitNow);
 showLaunchEl.addEventListener('change', commitNow);
 usagePlatformToggles.forEach((item) => item.el.addEventListener('change', commitNow));
+if (tabTogglesEl) {
+  tabTogglesEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.tab-toggle');
+    if (!btn) return;
+    const turningOn = !btn.classList.contains('on');
+    if (!turningOn && hiddenTabsFromControls().length >= tabToggles.length - 1) {
+      flashStatus(t('至少保留一个功能区'));
+      return;
+    }
+    setTabToggle(btn, turningOn);
+    commitNow();
+  });
+}
+if (tabTogglesReset) {
+  tabTogglesReset.addEventListener('click', () => {
+    tabToggles.forEach((btn) => setTabToggle(btn, true));
+    commitNow();
+  });
+}
 usageProgressModeEl.addEventListener('change', commitNow);
 memoLimitEl.addEventListener('change', commitNow);
 memoPreviewEl.addEventListener('change', commitNow);
+todoRemindEl.addEventListener('change', () => {
+  syncTodoSoundState();
+  commitNow();
+});
+batteryRefreshEl.addEventListener('change', commitNow);
+batteryLowEl.addEventListener('change', commitNow);
+batteryLowAlertEl.addEventListener('change', () => {
+  syncBatteryLowAlertPreview();
+  commitNow();
+});
+batteryLowEffectEl.addEventListener('change', commitNow);
+batteryShowConnectionEl.addEventListener('change', commitNow);
 updateIntervalEl.addEventListener('change', commitNow);
 updateAutoDownloadEl.addEventListener('change', () => {
   syncUpdateSwitchStates();
@@ -1183,7 +1351,18 @@ async function installUpdate() {
   }
 }
 
-[edgeEl, languageEl, monitorEl, dataDirModeEl, ringEffectEl, memoLimitEl, updateIntervalEl, todoScopeEl, usageProgressModeEl].forEach(enhanceSelect);
+[edgeEl, languageEl, monitorEl, dataDirModeEl, ringEffectEl, memoLimitEl, updateIntervalEl, todoScopeEl, todoSoundEl, usageProgressModeEl, batteryRefreshEl, batteryLowEl, batteryLowAlertEl, batteryLowSoundEl, batteryLowEffectEl].forEach(enhanceSelect);
+
+let navClickLock = '';
+let navClickTimer = null;
+
+function releaseNavClickLock() {
+  navClickLock = '';
+  if (navClickTimer) {
+    clearTimeout(navClickTimer);
+    navClickTimer = null;
+  }
+}
 
 function setActiveNav(id) {
   navItems.forEach((item) => item.classList.toggle('active', item.dataset.target === id));
@@ -1199,18 +1378,22 @@ navEl.addEventListener('click', (e) => {
   const item = e.target.closest('.s-nav-item[data-target]');
   if (!item) return;
   if (pages.settings.hidden) switchPage('settings');
-  setActiveNav(item.dataset.target);
+  navClickLock = item.dataset.target;
+  if (navClickTimer) clearTimeout(navClickTimer);
+  setActiveNav(navClickLock);
   const section = document.getElementById(item.dataset.target);
   if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  navClickTimer = setTimeout(releaseNavClickLock, 800);
 });
 
 const winBody = document.querySelector('.win-body');
 let spyTick = false;
 winBody.addEventListener('scroll', () => {
-  if (spyTick || pages.settings.hidden) return;
+  if (spyTick || pages.settings.hidden || navClickLock) return;
   spyTick = true;
   requestAnimationFrame(() => {
     spyTick = false;
+    if (navClickLock) return;
     const line = winBody.getBoundingClientRect().top + 60;
     let current = navSections[0] && navSections[0].id;
     for (const section of navSections) {
@@ -1219,6 +1402,8 @@ winBody.addEventListener('scroll', () => {
     setActiveNav(current);
   });
 });
+winBody.addEventListener('wheel', releaseNavClickLock, { passive: true });
+winBody.addEventListener('touchstart', releaseNavClickLock, { passive: true });
 
 checkUpdateBtn.addEventListener('click', checkUpdate);
 viewNotesBtn.addEventListener('click', openUpdateNotes);

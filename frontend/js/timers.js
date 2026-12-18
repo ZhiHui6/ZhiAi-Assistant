@@ -3,61 +3,10 @@ import { dataText, t } from './strings.js';
 import { enhanceSelect } from './select.js';
 import { enhanceTime } from './timepicker.js';
 import { enhanceNumber } from './stepper.js';
-
-const SOUND_OPTIONS = [
-  ['chime', '清脆铃'],
-  ['bell', '大钟'],
-  ['marimba', '木琴'],
-  ['arpeggio', '三连音'],
-  ['dawn', '晨光'],
-  ['pulse', '脉冲'],
-  ['drop', '水滴'],
-  ['chord', '和弦'],
-  ['wood', '木鱼'],
-  ['dingdong', '叮咚'],
-  ['none', '静音'],
-];
-
-const LEGACY_SOUNDS = {
-  exclaim: 'chime',
-  asterisk: 'dingdong',
-  hand: 'pulse',
-  question: 'arpeggio',
-  ok: 'chord',
-};
-
-function normalizeSound(value) {
-  if (value && value.startsWith('file:')) return value;
-  if (LEGACY_SOUNDS[value]) return LEGACY_SOUNDS[value];
-  if (SOUND_OPTIONS.some(([v]) => v === value)) return value;
-  return 'chime';
-}
-
-function addCustomOption(selectEl, stored) {
-  const path = stored.slice(5);
-  const name = path.split(/[\\/]/).pop() || path;
-  const option = document.createElement('option');
-  option.value = stored;
-  option.textContent = t('自定义：') + name;
-  const choose = selectEl.querySelector('option[value="__choose__"]');
-  selectEl.insertBefore(option, choose || null);
-}
+import { addCustomSoundOption, fillSoundOptions } from './sound-picker.js';
 
 function setupSound(kind, selectEl, testBtn, initial) {
-  let saved = normalizeSound(initial);
-  selectEl.innerHTML = '';
-  SOUND_OPTIONS.forEach(([value, label]) => {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = t(label);
-    selectEl.appendChild(option);
-  });
-  if (saved.startsWith('file:')) addCustomOption(selectEl, saved);
-  const choose = document.createElement('option');
-  choose.value = '__choose__';
-  choose.textContent = t('自定义 WAV…');
-  selectEl.appendChild(choose);
-  selectEl.value = saved;
+  let saved = fillSoundOptions(selectEl, initial);
 
   selectEl.addEventListener('change', async () => {
     const value = selectEl.value;
@@ -66,11 +15,7 @@ function setupSound(kind, selectEl, testBtn, initial) {
         const path = await App.pickSound();
         if (!path) throw new Error('未选择文件');
         const stored = 'file:' + path;
-        Array.from(selectEl.options).forEach((option) => {
-          if (option.value.startsWith('file:')) option.remove();
-        });
-        addCustomOption(selectEl, stored);
-        selectEl.value = stored;
+        addCustomSoundOption(selectEl, stored);
         await App.setTimerSound(kind, stored);
         saved = stored;
       } catch (err) {
@@ -113,13 +58,13 @@ function stopRing() {
     clearTimeout(ringTimer);
     ringTimer = null;
   }
-  document.body.classList.remove(...RING_CLASSES);
+  document.body.classList.remove(...RING_CLASSES, 'timer-ringing');
 }
 
 function startRing() {
   stopRing();
   if (ringEffect === 'off') return;
-  document.body.classList.add('ringing', ringEffect);
+  document.body.classList.add('ringing', ringEffect, 'timer-ringing');
   ringTimer = setTimeout(stopRing, RING_LIMIT);
 }
 
@@ -127,7 +72,9 @@ function setRingEffect(value) {
   const next = normalizeRing(value);
   if (next === ringEffect) return;
   ringEffect = next;
-  if (document.body.classList.contains('ringing')) startRing();
+  if (document.body.classList.contains('ringing')) {
+    startRing();
+  }
 }
 
 export function createTimers() {

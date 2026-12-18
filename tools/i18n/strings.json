@@ -95,6 +95,102 @@
   "Device",
   "裝置"
  ],
+ "蓝牙": [
+  "Bluetooth",
+  "藍牙"
+ ],
+ "自动刷新间隔": [
+  "Auto refresh interval",
+  "自動重新整理間隔"
+ ],
+ "30 秒（及时）": [
+  "30 sec (responsive)",
+  "30 秒（即時）"
+ ],
+ "1 分钟（推荐）": [
+  "1 min (recommended)",
+  "1 分鐘（推薦）"
+ ],
+ "2 分钟（均衡）": [
+  "2 min (balanced)",
+  "2 分鐘（均衡）"
+ ],
+ "5 分钟（省电）": [
+  "5 min (power saving)",
+  "5 分鐘（省電）"
+ ],
+ "仅手动（最省电）": [
+  "Manual only (lowest power)",
+  "僅手動（最省電）"
+ ],
+ "电量页可见时按此间隔自动读取设备电量": [
+  "Reads device battery at this interval while the Battery tab is visible",
+  "電量頁可見時依此間隔自動讀取裝置電量"
+ ],
+ "低电量阈值": [
+  "Low battery threshold",
+  "低電量閾值"
+ ],
+ "电量低于或等于该值时标记为电量偏低": [
+  "Marks battery as low at or below this level",
+  "電量低於或等於此值時標記為電量偏低"
+ ],
+ "低电量提醒": [
+  "Low battery alert",
+  "低電量提醒"
+ ],
+ "低电量提示音": [
+  "Low battery sound",
+  "低電量提示音"
+ ],
+ "低电量动效": [
+  "Low battery effect",
+  "低電量動效"
+ ],
+ "低电量设备的卡片边框动效，「电量」标签也会同步提示": [
+  "Card border effect on low-battery devices; the Battery tab also shows an indicator",
+  "低電量裝置的卡片邊框動效，「電量」標籤也會同步提示"
+ ],
+ "试听": [
+  "Play sound",
+  "試聽"
+ ],
+ "待办提醒音": [
+  "To-do reminder sound",
+  "待辦提醒音"
+ ],
+ "待办到期时播放的提示音": [
+  "Sound played when a to-do is due",
+  "待辦到期時播放的提示音"
+ ],
+ "低电量提醒播放的提示音；托盘消息不再播放系统通知音": [
+  "Sound played for low battery alerts; tray notifications no longer play the system notification sound",
+  "低電量提醒播放的提示音；托盤訊息不再播放系統通知音"
+ ],
+ "托盘消息": [
+  "Tray notification",
+  "托盤訊息"
+ ],
+ "面板提醒": [
+  "Panel alert",
+  "面板提醒"
+ ],
+ "电量低于或等于阈值时提醒一次，充电或电量回升后重新生效": [
+  "Alerts once when battery is at or below the threshold; re-arms after charging or recovery",
+  "電量低於或等於閾值時提醒一次，充電或電量回升後重新生效"
+ ],
+ "%s 电量仅剩 %d%%": [
+  "%s battery is at %d%%",
+  "%s 電量僅剩 %d%%"
+ ],
+ "显示连接方式": [
+  "Show connection type",
+  "顯示連線方式"
+ ],
+ "在设备卡片上显示蓝牙、2.4G 或 USB 标签": [
+  "Shows the Bluetooth, 2.4G or USB tag on device cards",
+  "在裝置卡片上顯示藍牙、2.4G 或 USB 標籤"
+ ],
  "正在读取…": [
   "Reading…",
   "正在讀取…"
@@ -278,10 +374,6 @@
  "打开配置程序": [
   "Open configuration app",
   "開啟設定程式"
- ],
- "60 秒自动刷新": [
-  "Auto refresh every 60s",
-  "每 60 秒自動重新整理"
  ],
  "电量充满": [
   "Full charge",
@@ -503,9 +595,9 @@
   "Wine",
   "絳紅"
  ],
- "黛灰": [
-  "Slate",
-  "黛灰"
+ "莓紫": [
+  "Berry purple",
+  "莓紫"
  ],
  "橄榄": [
   "Olive",
@@ -2455,13 +2547,21 @@
   "Memos",
   "速記"
  ],
- "面板从上到下依次是日历、快捷启动和七个标签页：速记、待办、收纳、计时、关机、用量、电量。功能区顺序固定，不能拖动调整。": [
-  "Top to bottom, the panel shows the calendar, quick launch and seven tabs: Memos, To-do, Shelf, Timers, Shutdown, Usage and Battery. The zone order is fixed and cannot be dragged.",
-  "面板由上到下依序是日曆、快捷啟動和七個標籤頁：速記、待辦、收納、計時、關機、用量、電量。功能區順序固定，無法拖動調整。"
+ "面板从上到下依次是日历、快捷启动和七个标签页：速记、待办、收纳、计时、关机、用量、电量。功能区顺序固定，不能拖动调整；可在「设置 → 外观 → 显示的功能区」中自由显示或隐藏，至少保留一个。": [
+  "Top to bottom, the panel shows the calendar, quick launch and seven tabs: Memos, To-do, Shelf, Timers, Shutdown, Usage and Battery. The zone order is fixed and cannot be dragged; show or hide tabs freely under Settings → Appearance → Visible tabs, keeping at least one visible.",
+  "面板由上到下依序是日曆、快捷啟動和七個標籤頁：速記、待辦、收納、計時、關機、用量、電量。功能區順序固定，無法拖動調整；可在「設定 → 外觀 → 顯示的功能區」中自由顯示或隱藏，至少保留一個。"
  ],
- "电量页显示当前连接的键盘与鼠标电量，每 60 秒自动刷新，点「刷新」立即读取；切换到电量页时也会读取，未提供电量信息的设备会标注「未提供电量」。": [
-  "The Battery page shows the level of the connected keyboard and mouse and refreshes every 60 seconds. Tap Refresh to read immediately; switching to the page also reads. Devices that do not report a level are marked \"Battery not available\".",
-  "電量頁顯示目前連接的鍵盤與滑鼠電量，每 60 秒自動重新整理，點「重新整理」立即讀取；切換到電量頁時也會讀取，未提供電量資訊的裝置會標示「未提供電量」。"
+ "设备卡片会显示设备类型（键盘、鼠标）和连接方式（[ 蓝牙 ]、[ 2.4G ]、[ USB ]），连接方式可在「设置 → 电量 → 显示连接方式」中关闭。": [
+  "Device cards show the device type (keyboard or mouse) and connection type ([ Bluetooth ], [ 2.4G ], [ USB ]); the connection type can be turned off under Settings → Battery → Show connection type.",
+  "裝置卡片會顯示裝置類型（鍵盤、滑鼠）和連接方式（[ 藍牙 ]、[ 2.4G ]、[ USB ]），連接方式可在「設定 → 電量 → 顯示連接方式」中關閉。"
+ ],
+ "电量低于或等于设定阈值时会按「低电量提醒」的方式提醒一次（托盘消息或面板提醒），可搭配提示音与卡片动效；充电或电量回升后重新生效，设置页中可预览提醒效果。": [
+  "When the battery is at or below the threshold, the low-battery alert fires once (tray message or panel alert), with optional sound and card effect; it resets after charging or when the level rises, and can be previewed in Settings.",
+  "電量低於或等於設定閾值時會依「低電量提醒」的方式提醒一次（托盤訊息或面板提醒），可搭配提示音與卡片動效；充電或電量回升後重新生效，設定頁中可預覽提醒效果。"
+ ],
+ "电量页显示当前连接的键盘与鼠标电量，按设置 → 电量中的刷新间隔自动读取，点「刷新」立即读取；切换到电量页时也会读取，未提供电量信息的设备会标注「未提供电量」。": [
+  "The Battery page shows the level of the connected keyboard and mouse and reads at the interval set under Settings → Battery. Tap Refresh to read immediately; switching to the page also reads. Devices that do not report a level are marked \"Battery not available\".",
+  "電量頁顯示目前連接的鍵盤與滑鼠電量，依設定 → 電量中的重新整理間隔自動讀取，點「重新整理」立即讀取；切換到電量頁時也會讀取，未提供電量資訊的裝置會標示「未提供電量」。"
  ],
  "读取 2.4G 无线设备时会等键鼠短暂空闲后查询，可能需要几秒；结果会缓存 30 秒，自动刷新仅在面板展开且电量页可见时进行。": [
   "2.4G wireless devices are queried after a short idle pause and may take a few seconds; results are cached for 30 seconds. Auto refresh runs only while the panel is open and the Battery tab is visible.",
@@ -2806,5 +2906,21 @@
  "点批量图标可多选待办，一次完成、改期或删除。": [
   "The batch icon lets you select several to-dos and complete, reschedule or delete them in one go.",
   "點批次圖示可多選待辦，一次完成、改期或刪除。"
+ ],
+ "显示的功能区": [
+  "Visible tabs",
+  "顯示的功能區"
+ ],
+ "全部显示": [
+  "Show all",
+  "全部顯示"
+ ],
+ "控制侧边栏顶部标签栏的显示，至少保留一个": [
+  "Control which tabs appear in the sidebar's top tab bar; keep at least one visible.",
+  "控制側邊欄頂部標籤列的顯示，至少保留一個"
+ ],
+ "至少保留一个功能区": [
+  "Keep at least one tab visible",
+  "至少保留一個功能區"
  ]
 }

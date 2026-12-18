@@ -93,6 +93,11 @@ type App struct {
 
 	lastTodoCheck time.Time
 
+	batteryMu       sync.Mutex
+	lastBatteryScan time.Time
+	batteryScanning bool
+	batteryAlerted  map[string]bool
+
 	updateMu           sync.Mutex
 	pendingUpdate      *UpdateInfo
 	updateNotified     bool
@@ -313,6 +318,95 @@ func normalizeMemoLimit(v int) int {
 	return v
 }
 
+func normalizeBatteryRefreshSeconds(v int) int {
+	switch v {
+	case -1, 30, 60, 120, 300:
+		return v
+	}
+	return 60
+}
+
+func normalizeBatteryLowPercent(v int) int {
+	switch v {
+	case 10, 15, 20, 30:
+		return v
+	}
+	return 20
+}
+
+func normalizeBatteryLowAlert(v string) string {
+	switch v {
+	case "none", "timer":
+		return v
+	}
+	return "tray"
+}
+
+func normalizeBatteryLowEffect(v string) string {
+	switch v {
+	case "sweep", "flash", "off":
+		return v
+	}
+	return "pulse"
+}
+
+func normalizeReminderSound(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "none" {
+		return "none"
+	}
+	if strings.HasPrefix(v, "file:") {
+		if strings.TrimSpace(strings.TrimPrefix(v, "file:")) == "" {
+			return "chime"
+		}
+		return v
+	}
+	switch v {
+	case "chime", "bell", "marimba", "arpeggio", "dawn", "pulse", "drop", "chord", "wood", "dingdong":
+		return v
+	}
+	return "chime"
+}
+
+func playReminderSound(sound string) {
+	if sound == "" || sound == "none" {
+		return
+	}
+	if err := platform.PlayTimerSound(sound); err != nil {
+		platform.MessageBeep()
+	}
+}
+
+var tabIDs = map[string]bool{
+	"memos":    true,
+	"todos":    true,
+	"shelf":    true,
+	"timers":   true,
+	"shutdown": true,
+	"usage":    true,
+	"battery":  true,
+}
+
+func normalizeHiddenTabs(ids []string) []string {
+	if len(ids) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool, len(ids))
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if !tabIDs[id] || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	if len(out) == 0 || len(out) >= len(tabIDs) {
+		return nil
+	}
+	return out
+}
+
 func normalizeHiddenPlatforms(ids []string) []string {
 	if len(ids) == 0 {
 		return nil
@@ -377,6 +471,7 @@ func normalizeSettings(s model.Settings) model.Settings {
 		s.LaunchIconSize = 32
 	}
 	s.HiddenUsagePlatforms = normalizeHiddenPlatforms(s.HiddenUsagePlatforms)
+	s.HiddenTabs = normalizeHiddenTabs(s.HiddenTabs)
 	if s.UsageProgressMode != "used" {
 		s.UsageProgressMode = "remaining"
 	}
@@ -408,6 +503,12 @@ func normalizeSettings(s model.Settings) model.Settings {
 	if s.MaxAlarms < 1 || s.MaxAlarms > 8 {
 		s.MaxAlarms = 8
 	}
+	s.BatteryRefreshSeconds = normalizeBatteryRefreshSeconds(s.BatteryRefreshSeconds)
+	s.BatteryLowPercent = normalizeBatteryLowPercent(s.BatteryLowPercent)
+	s.BatteryLowAlert = normalizeBatteryLowAlert(s.BatteryLowAlert)
+	s.TodoSound = normalizeReminderSound(s.TodoSound)
+	s.BatteryLowSound = normalizeReminderSound(s.BatteryLowSound)
+	s.BatteryLowEffect = normalizeBatteryLowEffect(s.BatteryLowEffect)
 	return s
 }
 
@@ -636,16 +737,117 @@ func (a *App) onTick(now time.Time) bool {
 		a.lastTodoCheck = now
 		a.checkTodos(now)
 	}
+	if a.batterySvc != nil {
+		a.maybeCheckBatteryLow(now)
+	}
 	return anim
+}
+
+func (a *App) maybeCheckBatteryLow(now time.Time) {
+	settings := a.GetSettings()
+	if settings.BatteryLowAlert == "none" || settings.BatteryRefreshSeconds <= 0 {
+		return
+	}
+	interval := time.Duration(settings.BatteryRefreshSeconds) * time.Second
+	a.batteryMu.Lock()
+	if a.batteryScanning {
+		a.batteryMu.Unlock()
+		return
+	}
+	if a.lastBatteryScan.IsZero() {
+		a.lastBatteryScan = now
+		a.batteryMu.Unlock()
+		return
+	}
+	if now.Sub(a.lastBatteryScan) < interval {
+		a.batteryMu.Unlock()
+		return
+	}
+	a.lastBatteryScan = now
+	a.batteryScanning = true
+	a.batteryMu.Unlock()
+	go func() {
+		defer func() {
+			a.batteryMu.Lock()
+			a.batteryScanning = false
+			a.batteryMu.Unlock()
+		}()
+		state := a.batterySvc.Read(false)
+		a.checkBatteryLow(settings, state)
+	}()
+}
+
+func (a *App) checkBatteryLow(settings model.Settings, state model.BatteryState) {
+	if settings.BatteryLowAlert == "none" || settings.BatteryLowPercent <= 0 {
+		a.batteryMu.Lock()
+		a.batteryAlerted = nil
+		a.batteryMu.Unlock()
+		return
+	}
+	threshold := settings.BatteryLowPercent
+	a.batteryMu.Lock()
+	next := make(map[string]bool)
+	var fresh []model.PeripheralBattery
+	for _, device := range state.Devices {
+		if !device.Supported || device.Charging || device.Percent > threshold {
+			continue
+		}
+		key := batteryDeviceKey(device)
+		next[key] = true
+		if !a.batteryAlerted[key] {
+			fresh = append(fresh, device)
+		}
+	}
+	a.batteryAlerted = next
+	a.batteryMu.Unlock()
+	if len(fresh) > 0 {
+		a.fireBatteryLowAlert(settings, fresh)
+	}
+}
+
+func (a *App) fireBatteryLowAlert(settings model.Settings, devices []model.PeripheralBattery) {
+	message := batteryLowMessage(devices)
+	if settings.BatteryLowAlert == "timer" {
+		if a.window != nil {
+			a.window.Reveal("battery")
+		}
+		playReminderSound(normalizeReminderSound(settings.BatteryLowSound))
+		a.emit("battery:low", map[string]interface{}{
+			"message": message,
+			"devices": devices,
+			"effect":  normalizeBatteryLowEffect(settings.BatteryLowEffect),
+		})
+		return
+	}
+	playReminderSound(normalizeReminderSound(settings.BatteryLowSound))
+	if a.host != nil {
+		a.host.Notify(i18n.T("电量偏低"), message)
+	}
+}
+
+func batteryLowMessage(devices []model.PeripheralBattery) string {
+	parts := make([]string, 0, len(devices))
+	for _, device := range devices {
+		name := strings.TrimSpace(device.Name)
+		if name == "" {
+			name = i18n.T("设备")
+			switch device.Kind {
+			case "keyboard":
+				name = i18n.T("键盘")
+			case "mouse":
+				name = i18n.T("鼠标")
+			}
+		}
+		parts = append(parts, fmt.Sprintf(i18n.T("%s 电量仅剩 %d%%"), name, device.Percent))
+	}
+	return strings.Join(parts, "\n")
 }
 
 func (a *App) checkTodos(now time.Time) {
 	settings := a.GetSettings()
 	due := a.todosSvc.DueReminders()
 	if len(due) > 0 && settings.TodoReminders {
-		if err := platform.PlayTimerSound(settings.AlarmSound); err != nil {
-			platform.MessageBeep()
-		}
+		playReminderSound(normalizeReminderSound(settings.TodoSound))
 		a.emit("todo:remind", due)
 	}
 }
@@ -754,6 +956,7 @@ func (a *App) GetSettings() model.Settings {
 		s.PanelWidth = maxPanelWidth
 	}
 	s.Background = normalizeBackground(s.Background)
+	s.HiddenTabs = normalizeHiddenTabs(s.HiddenTabs)
 	s.MemoAttachmentLimit = normalizeMemoLimit(s.MemoAttachmentLimit)
 	if s.UsageProgressMode != "used" {
 		s.UsageProgressMode = "remaining"
@@ -764,6 +967,12 @@ func (a *App) GetSettings() model.Settings {
 	if s.MaxAlarms < 1 || s.MaxAlarms > 8 {
 		s.MaxAlarms = 8
 	}
+	s.BatteryRefreshSeconds = normalizeBatteryRefreshSeconds(s.BatteryRefreshSeconds)
+	s.BatteryLowPercent = normalizeBatteryLowPercent(s.BatteryLowPercent)
+	s.BatteryLowAlert = normalizeBatteryLowAlert(s.BatteryLowAlert)
+	s.TodoSound = normalizeReminderSound(s.TodoSound)
+	s.BatteryLowSound = normalizeReminderSound(s.BatteryLowSound)
+	s.BatteryLowEffect = normalizeBatteryLowEffect(s.BatteryLowEffect)
 	return s
 }
 
@@ -793,6 +1002,14 @@ func (a *App) UpdateSettings(s model.Settings) (model.Settings, error) {
 	a.saveSettings(s)
 	if prev.Autostart != s.Autostart {
 		_ = platform.SetAutostart(s.Autostart)
+	}
+	if prev.BatteryLowPercent != s.BatteryLowPercent || prev.BatteryLowAlert != s.BatteryLowAlert {
+		a.batteryMu.Lock()
+		a.batteryAlerted = nil
+		if s.BatteryRefreshSeconds > 0 {
+			a.lastBatteryScan = time.Now().Add(-time.Duration(s.BatteryRefreshSeconds) * time.Second)
+		}
+		a.batteryMu.Unlock()
 	}
 	return s, nil
 }

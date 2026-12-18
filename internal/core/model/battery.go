@@ -7,6 +7,7 @@ type PeripheralBattery struct {
 	Name       string `json:"name"`
 	HardwareID string `json:"hardwareId"`
 	Protocol   string `json:"protocol"`
+	Connection string `json:"connection"`
 	Percent    int    `json:"percent"`
 	Charging   bool   `json:"charging"`
 	Supported  bool   `json:"supported"`

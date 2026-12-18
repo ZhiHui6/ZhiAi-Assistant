@@ -54,6 +54,7 @@ export namespace model {
 	    name: string;
 	    hardwareId: string;
 	    protocol: string;
+	    connection: string;
 	    percent: number;
 	    charging: boolean;
 	    supported: boolean;
@@ -71,6 +72,7 @@ export namespace model {
 	        this.name = source["name"];
 	        this.hardwareId = source["hardwareId"];
 	        this.protocol = source["protocol"];
+	        this.connection = source["connection"];
 	        this.percent = source["percent"];
 	        this.charging = source["charging"];
 	        this.supported = source["supported"];
@@ -351,6 +353,7 @@ export namespace model {
 	    hideLaunchNames: boolean;
 	    hideLaunch: boolean;
 	    hiddenUsagePlatforms: string[];
+	    hiddenTabs: string[];
 	    usageProgressMode: string;
 	    memoAttachmentLimit: number;
 	    hideMemoPreview: boolean;
@@ -365,6 +368,13 @@ export namespace model {
 	    todoDefaultScope: string;
 	    todoShowNote: boolean;
 	    todoReminders: boolean;
+	    todoSound: string;
+	    batteryRefreshSeconds: number;
+	    batteryLowPercent: number;
+	    batteryLowAlert: string;
+	    batteryLowSound: string;
+	    batteryLowEffect: string;
+	    batteryHideConnection: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -396,6 +406,7 @@ export namespace model {
 	        this.hideLaunchNames = source["hideLaunchNames"];
 	        this.hideLaunch = source["hideLaunch"];
 	        this.hiddenUsagePlatforms = source["hiddenUsagePlatforms"];
+	        this.hiddenTabs = source["hiddenTabs"];
 	        this.usageProgressMode = source["usageProgressMode"];
 	        this.memoAttachmentLimit = source["memoAttachmentLimit"];
 	        this.hideMemoPreview = source["hideMemoPreview"];
@@ -410,6 +421,13 @@ export namespace model {
 	        this.todoDefaultScope = source["todoDefaultScope"];
 	        this.todoShowNote = source["todoShowNote"];
 	        this.todoReminders = source["todoReminders"];
+	        this.todoSound = source["todoSound"];
+	        this.batteryRefreshSeconds = source["batteryRefreshSeconds"];
+	        this.batteryLowPercent = source["batteryLowPercent"];
+	        this.batteryLowAlert = source["batteryLowAlert"];
+	        this.batteryLowSound = source["batteryLowSound"];
+	        this.batteryLowEffect = source["batteryLowEffect"];
+	        this.batteryHideConnection = source["batteryHideConnection"];
 	    }
 	}
 	export class ShelfItem {

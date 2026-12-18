@@ -11,6 +11,7 @@ import (
 	"math"
 	"os"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -35,6 +36,7 @@ const (
 	startupMsg   = win32.WM_APP + 7
 	trayClickMsg = win32.WM_APP + 8
 	trayOpenMsg  = win32.WM_APP + 9
+	notifyMsg    = win32.WM_APP + 10
 
 	trayDedupe = 350 * time.Millisecond
 
@@ -55,6 +57,11 @@ type HotkeySpec struct {
 	Label string
 }
 
+type trayNotification struct {
+	title   string
+	message string
+}
+
 type HostCallbacks struct {
 	Tick            func(now time.Time) bool
 	Hotkey          func()
@@ -70,6 +77,7 @@ type Host struct {
 
 	mu            sync.Mutex
 	pendingHotkey *HotkeySpec
+	pendingNotify *trayNotification
 	candidates    []HotkeySpec
 	chosenHotkey  string
 	hotkeyOk      bool
@@ -300,6 +308,9 @@ func (h *Host) wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr
 			_ = h.addTray()
 		}
 		return 0
+	case notifyMsg:
+		h.showNotify()
+		return 0
 	case win32.WM_DISPLAYCHANGE, win32.WM_SETTINGCHANGE:
 		if h.cb.DisplayChange != nil {
 			h.cb.DisplayChange()
@@ -369,10 +380,45 @@ func (h *Host) trayData() win32.NOTIFYICONDATA {
 }
 
 func copyTip(dst *[128]uint16, s string) {
+	copyUTF16(dst[:], s, len(dst))
+}
+
+func copyUTF16(dst []uint16, s string, max int) {
 	runes := win32.UTF16FromString(s)
-	for i := 0; i < len(dst) && i < len(runes); i++ {
+	for i := 0; i < len(dst) && i < len(runes) && i < max; i++ {
 		dst[i] = runes[i]
 	}
+}
+
+// Notify 在托盘附近弹出消息提示，可在任意 goroutine 调用。
+func (h *Host) Notify(title, message string) {
+	if h.hwnd == 0 || (title == "" && message == "") {
+		return
+	}
+	h.mu.Lock()
+	h.pendingNotify = &trayNotification{title: title, message: message}
+	h.mu.Unlock()
+	win32.PostMessage(h.hwnd, notifyMsg, 0, 0)
+}
+
+func (h *Host) showNotify() {
+	h.mu.Lock()
+	note := h.pendingNotify
+	h.pendingNotify = nil
+	h.mu.Unlock()
+	if note == nil {
+		return
+	}
+	text := strings.TrimSpace(note.message)
+	if title := strings.TrimSpace(note.title); title != "" {
+		if text != "" {
+			text = title + " · " + text
+		} else {
+			text = title
+		}
+	}
+	text = strings.NewReplacer("\r\n", "；", "\n", "；").Replace(text)
+	h.toastSettle(text, 4200*time.Millisecond)
 }
 
 func (h *Host) addTray() error {

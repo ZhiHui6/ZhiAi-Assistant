@@ -10,7 +10,7 @@
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?logo=windows&logoColor=white">
   <img alt="Go 1.27+" src="https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white">
   <img alt="Wails v2" src="https://img.shields.io/badge/Wails-v2-DF0000">
-  <img alt="版本 1.4.0" src="https://img.shields.io/badge/version-1.4.0-2F6FED">
+  <img alt="版本 1.5.0" src="https://img.shields.io/badge/version-1.5.0-2F6FED">
   <img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue">
 </p>
 
@@ -86,9 +86,9 @@
 
 ### 5. 速记
 
-点「新建」立即落库并进入编辑，停手自动保存，不打断思路。
+点「新建」进入编辑，输入内容后自动保存，未输入任何字符时不会生成速记。
 
-- `#标签` 归类、全文搜索、置顶与 9 种颜色标记。
+- `#标签` 归类、全文搜索、置顶与 9 种颜色标记；置顶条目带有「置顶」标识。
 - 卡片操作收进右键菜单：改颜色、添加文件 / 链接、置顶与删除，不再占用悬停按钮。
 - 回形针按钮可添加图片、音频、视频、文本文件或超链接，也可以把文件直接拖到速记卡片上；附件会复制到数据目录并随备份导出。
 - `Enter` 结束编辑，`Ctrl+Enter` 另起一段，`Shift+Enter` 只换行。
@@ -122,8 +122,10 @@
 
 ### 9. 电量
 
-显示当前连接的键盘与鼠标电量，切换到电量页时读取，每 60 秒自动刷新，点「刷新」立即读取。
+显示当前连接的键盘与鼠标电量、设备类型与连接方式（`[ 蓝牙 ]`、`[ 2.4G ]`、`[ USB ]`），切换到电量页时读取，按设置的间隔自动刷新，点「刷新」立即读取。
 
+- **按需设置**：「设置 → 电量」可调自动刷新间隔（30 秒 / 1 分钟 / 2 分钟 / 5 分钟 / 仅手动）、低电量阈值（10%–30%）与是否显示连接方式。
+- **低电量提醒**：电量低于等于阈值时按「托盘消息」或「面板提醒」提醒一次，可配提示音（内置 10 种、试听或自选 WAV）与卡片边框动效（呼吸脉冲 / 追光流转 / 警闪双拍 / 关闭），「电量」标签同步红点提示，设置页可预览。
 - **自适应刷新**：进入页面、手动刷新或电量变化时加速轮询，空闲后回落，降低设备能耗；自动刷新仅在面板展开且电量页可见时进行。
 - **分层探测**：Windows / 蓝牙 / HID 通用探测优先，EVision、ROYALAXE 等厂商驱动按设备兜底；显示数据来源与更新状态。
 - 未提供电量信息的设备会标注「未提供电量」；读取 2.4G 无线设备时会等键鼠短暂空闲后查询，结果缓存 30 秒。
@@ -154,7 +156,7 @@ wails build -debug -windowsconsole   # 调试构建，日志输出到当前窗�
 wails build -clean                   # 先清理 build\bin 再构建
 ```
 
-- **版本**：应用内版本取 `internal/buildinfo/buildinfo.go` 的 `Version`（默认 1.4.0），发布前应与 `wails.json` 的 `info.productVersion` 一致，可用 `wails build -ldflags "-X zhi-ai-assistant/internal/buildinfo.Version=<版本>"` 覆盖；发布 tag 需与版本号相同（如 `v1.0.0`），否则「检查更新」会误报。
+- **版本**：应用内版本取 `internal/buildinfo/buildinfo.go` 的 `Version`（默认 1.5.0），发布前应与 `wails.json` 的 `info.productVersion` 一致，可用 `wails build -ldflags "-X zhi-ai-assistant/internal/buildinfo.Version=<版本>"` 覆盖；发布 tag 需与版本号相同（如 `v1.0.0`），否则「检查更新」会误报。
 - **发布**：推送 `v*` tag（如 `v1.0.0`）会触发 `.github/workflows/release.yml`，在 Windows 上自动构建并上传 `ZhiAi-Assistant.exe` 与同名 `.sha256` 校验文件。
 - **更新**：发布资产需包含 `ZhiAi-Assistant.exe` 与 `ZhiAi-Assistant.exe.sha256`（或带 `digest`），否则只能跳转发布页手动下载。
 - **多语言**：界面词条在 `tools/i18n/strings.json`（`"中文": ["English", "繁體中文"]`），后端词条在 `internal/i18n/`，`frontend/js/locales.js` 为生成物；改动后运行 `node tools/i18n/build-locales.js` 重新生成，`node tools/i18n/check-i18n.js` 校验两套词典的缺失与废弃词条。
@@ -166,7 +168,7 @@ wails build -clean                   # 先清理 build\bin 再构建
 - **贴边**：面板停靠屏幕左缘或右缘，鼠标靠近展开、离开约 0.2 秒收起，收起后保留书签条；图钉可临时钉住，关闭自动隐藏则常驻，`Esc` 手动收起。
 - **托盘与热键**：托盘左键唤出面板，右键可显示/收起、钉住、自动隐藏、开机自启、设置与退出；全局热键默认 `Ctrl+Alt+Space`，被占用时自动尝试备用组合并在托盘提示。
 - **多显示器**：可在设置中选择停靠显示器与左/右贴边。
-- **外观与语言**：可调玻璃浓度、界面底色、12 小时制、减少动画与面板/书签宽度；支持简体中文、English、繁體中文，默认跟随系统。
+- **外观与语言**：可调玻璃浓度、界面底色、12 小时制、减少动画与面板/书签宽度，并可在「显示的功能区」中隐藏或显示任意标签页（至少保留一个）；支持简体中文、English、繁體中文，默认跟随系统。
 - **注意**：定时关机会真正关闭电脑（最长 7 天）；「完全重置」会删除当前存储位置的全部数据且不可撤销，重要数据请先导出备份。
 
 ## 数据与隐私

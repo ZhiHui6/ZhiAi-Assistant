@@ -227,6 +227,7 @@ var errorTable = map[string]entry{
 	"重置完成，但无法自动启动，请手动打开程序":  {"Reset done but auto-start failed; open the app manually", "重設完成，但無法自動啟動，請手動開啟程式"},
 	"重置完成，但自动启动失败，请手动打开程序":  {"Reset done but auto-start failed; open the app manually", "重設完成，但自動啟動失敗，請手動開啟程式"},
 	"侧边栏未运行，无法生效":           {"Sidebar is not running; takes effect next start", "側邊欄未執行，無法生效"},
+	"侧边栏未运行，无法预览":           {"Sidebar is not running; cannot preview", "側邊欄未執行，無法預覽"},
 	"无法通知侧边栏":               {"Unable to reach the sidebar", "無法通知側邊欄"},
 	"关机时间不能超过 7 天":          {"Shutdown cannot be more than 7 days away", "關機時間不能超過 7 天"},
 	"无法安排系统关机":              {"Unable to schedule the shutdown", "無法安排系統關機"},

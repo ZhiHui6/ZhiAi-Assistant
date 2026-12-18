@@ -136,7 +136,7 @@
       <button class="tab" data-tab="timers">计时<span class="tab-dot" aria-hidden="true"></span></button>
       <button class="tab" data-tab="shutdown">关机</button>
       <button class="tab" data-tab="usage">用量</button>
-      <button class="tab" data-tab="battery">电量</button>
+      <button class="tab" data-tab="battery">电量<span class="tab-dot" aria-hidden="true"></span></button>
     </nav>
 
     <main class="views" id="views">
@@ -397,6 +397,10 @@
       </section>
 
       <section class="view" id="view-battery">
+        <div class="timer-alert" id="batteryAlert" hidden>
+          <span id="batteryAlertText"></span>
+          <button class="link-btn" id="batteryAlertClose">知道了</button>
+        </div>
         <div class="battery-summary">
           <span class="battery-summary-icon"><svg class="icon" aria-hidden="true"><use href="#i-battery"/></svg></span>
           <div class="battery-summary-text">
@@ -462,6 +466,7 @@
           <button class="s-nav-item" data-target="groupMemo"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-edit"/></svg>速记</button>
           <button class="s-nav-item" data-target="groupTodos"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-check"/></svg>待办</button>
           <button class="s-nav-item" data-target="groupUsage"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-chart"/></svg>用量</button>
+          <button class="s-nav-item" data-target="groupBattery"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-battery"/></svg>电量</button>
           <button class="s-nav-item" data-target="groupWindow"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-monitor"/></svg>窗口与启动</button>
           <button class="s-nav-item" data-target="groupClock"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-clock"/></svg>时钟与日历</button>
           <button class="s-nav-item" data-target="groupTimers"><svg class="icon s-nav-icon" aria-hidden="true"><use href="#i-bell"/></svg>计时与闹铃</button>
@@ -535,6 +540,19 @@
               <output class="s-cell-val" id="setBgOut">#0A0C11</output>
             </span>
             <span class="s-cell-foot"><span class="s-cell-hint">面板与书签底色，过浅自动压暗</span></span>
+          </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-eye"/></svg>显示的功能区</span><span class="s-cell-head-right"><button class="link-btn field-reset" id="setTabsReset">全部显示</button></span></span>
+            <span class="s-cell-ctrl tab-toggle-row" id="tabToggles">
+              <button type="button" class="tab-toggle on" data-tab="memos" aria-pressed="true">速记</button>
+              <button type="button" class="tab-toggle on" data-tab="todos" aria-pressed="true">待办</button>
+              <button type="button" class="tab-toggle on" data-tab="shelf" aria-pressed="true">收纳</button>
+              <button type="button" class="tab-toggle on" data-tab="timers" aria-pressed="true">计时</button>
+              <button type="button" class="tab-toggle on" data-tab="shutdown" aria-pressed="true">关机</button>
+              <button type="button" class="tab-toggle on" data-tab="usage" aria-pressed="true">用量</button>
+              <button type="button" class="tab-toggle on" data-tab="battery" aria-pressed="true">电量</button>
+            </span>
+            <span class="s-cell-foot"><span class="s-cell-hint">控制侧边栏顶部标签栏的显示，至少保留一个</span></span>
           </div>
         </div>
       </section>
@@ -631,6 +649,11 @@
             <span class="s-cell-ctrl"><output class="s-cell-state" id="todoRemindState">开</output><input type="checkbox" id="setTodoRemind" class="switch" aria-label="到期提醒" checked /></span>
             <span class="s-cell-foot"><span class="s-cell-hint">有待办到期时弹出提示并播放提示音</span></span>
           </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-music"/></svg>待办提醒音</span><span class="s-cell-head-right"><button class="link-btn" id="todoSoundTest">试听</button></span></span>
+            <span class="s-cell-ctrl"><select id="setTodoSound"></select></span>
+            <span class="s-cell-foot"><span class="s-cell-hint">待办到期时播放的提示音</span></span>
+          </div>
         </div>
       </section>
 
@@ -676,6 +699,70 @@
             <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-eye"/></svg>显示 TeleAgent</span></span>
             <span class="s-cell-ctrl"><output class="s-cell-state" id="setUsageTeleAgentState">开</output><input type="checkbox" id="setUsageTeleAgent" class="switch" aria-label="显示 TeleAgent" /></span>
             <span class="s-cell-foot"><span class="s-cell-hint">关闭后不在用量页显示该平台</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="s-sec" id="groupBattery">
+        <h3>电量</h3>
+        <div class="s-cells">
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-refresh"/></svg>自动刷新间隔</span></span>
+            <span class="s-cell-ctrl">
+              <select id="setBatteryRefresh">
+                <option value="30">30 秒（及时）</option>
+                <option value="60">1 分钟（推荐）</option>
+                <option value="120">2 分钟（均衡）</option>
+                <option value="300">5 分钟（省电）</option>
+                <option value="-1">仅手动（最省电）</option>
+              </select>
+            </span>
+            <span class="s-cell-foot"><span class="s-cell-hint">电量页可见时按此间隔自动读取设备电量</span></span>
+          </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-battery"/></svg>低电量阈值</span></span>
+            <span class="s-cell-ctrl">
+              <select id="setBatteryLow">
+                <option value="10">10%</option>
+                <option value="15">15%</option>
+                <option value="20">20%</option>
+                <option value="30">30%</option>
+              </select>
+            </span>
+            <span class="s-cell-foot"><span class="s-cell-hint">电量低于或等于该值时标记为电量偏低</span></span>
+          </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-bell"/></svg>低电量提醒</span><span class="s-cell-head-right"><button class="link-btn" id="batteryLowAlertPreview">预览</button></span></span>
+            <span class="s-cell-ctrl">
+              <select id="setBatteryLowAlert">
+                <option value="none">不提醒</option>
+                <option value="tray">托盘消息</option>
+                <option value="timer">面板提醒</option>
+              </select>
+            </span>
+            <span class="s-cell-foot"><span class="s-cell-hint">电量低于或等于阈值时提醒一次，充电或电量回升后重新生效</span></span>
+          </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-music"/></svg>低电量提示音</span><span class="s-cell-head-right"><button class="link-btn" id="batteryLowSoundTest">试听</button></span></span>
+            <span class="s-cell-ctrl"><select id="setBatteryLowSound"></select></span>
+            <span class="s-cell-foot"><span class="s-cell-hint">低电量提醒播放的提示音；托盘消息不再播放系统通知音</span></span>
+          </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-bell"/></svg>低电量动效</span></span>
+            <span class="s-cell-ctrl">
+              <select id="setBatteryLowEffect">
+                <option value="pulse">呼吸脉冲</option>
+                <option value="sweep">追光流转</option>
+                <option value="flash">警闪双拍</option>
+                <option value="off">关闭动效</option>
+              </select>
+            </span>
+            <span class="s-cell-foot"><span class="s-cell-hint">低电量设备的卡片边框动效，「电量」标签也会同步提示</span></span>
+          </div>
+          <div class="s-cell">
+            <span class="s-cell-head"><span class="s-cell-name"><svg class="icon s-cell-icon" aria-hidden="true"><use href="#i-tag"/></svg>显示连接方式</span></span>
+            <span class="s-cell-ctrl"><output class="s-cell-state" id="setBatteryShowConnectionState">开</output><input type="checkbox" id="setBatteryShowConnection" class="switch" aria-label="显示连接方式" checked /></span>
+            <span class="s-cell-foot"><span class="s-cell-hint">在设备卡片上显示蓝牙、2.4G 或 USB 标签</span></span>
           </div>
         </div>
       </section>
@@ -824,7 +911,7 @@
             <span class="help-icon"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></span>
             <div class="help-body">
               <h3>快速开始</h3>
-              <p>面板从上到下依次是日历、快捷启动和七个标签页：速记、待办、收纳、计时、关机、用量、电量。功能区顺序固定，不能拖动调整。</p>
+              <p>面板从上到下依次是日历、快捷启动和七个标签页：速记、待办、收纳、计时、关机、用量、电量。功能区顺序固定，不能拖动调整；可在「设置 → 外观 → 显示的功能区」中自由显示或隐藏，至少保留一个。</p>
               <p>把文件、文件夹或程序快捷方式拖到面板上：落到快捷启动是添加程序，落到其它位置会切到收纳页并收藏起来；挂载常用文件夹请在收纳页点「+ 挂载」选择。</p>
               <p>顶栏齿轮打开独立的设置窗口，设置、帮助、更新与关于都在其中，改动会自动保存。</p>
             </div>
@@ -915,7 +1002,9 @@
             <span class="help-icon"><svg class="icon" aria-hidden="true"><use href="#i-mouse"/></svg></span>
             <div class="help-body">
               <h3>电量</h3>
-              <p>电量页显示当前连接的键盘与鼠标电量，每 60 秒自动刷新，点「刷新」立即读取；切换到电量页时也会读取，未提供电量信息的设备会标注「未提供电量」。</p>
+              <p>电量页显示当前连接的键盘与鼠标电量，按设置 → 电量中的刷新间隔自动读取，点「刷新」立即读取；切换到电量页时也会读取，未提供电量信息的设备会标注「未提供电量」。</p>
+              <p>设备卡片会显示设备类型（键盘、鼠标）和连接方式（[ 蓝牙 ]、[ 2.4G ]、[ USB ]），连接方式可在「设置 → 电量 → 显示连接方式」中关闭。</p>
+              <p>电量低于或等于设定阈值时会按「低电量提醒」的方式提醒一次（托盘消息或面板提醒），可搭配提示音与卡片动效；充电或电量回升后重新生效，设置页中可预览提醒效果。</p>
               <p>读取 2.4G 无线设备时会等键鼠短暂空闲后查询，可能需要几秒；结果会缓存 30 秒，自动刷新仅在面板展开且电量页可见时进行。</p>
             </div>
           </section>

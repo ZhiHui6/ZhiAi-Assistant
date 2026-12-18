@@ -20,16 +20,20 @@ import (
 type settingsCommand struct {
 	Action   string         `json:"action"`
 	Settings model.Settings `json:"settings"`
+	Mode     string         `json:"mode,omitempty"`
+	Sound    string         `json:"sound,omitempty"`
+	Effect   string         `json:"effect,omitempty"`
 	Enabled  bool           `json:"enabled,omitempty"`
 	At       time.Time      `json:"at"`
 }
 
 const (
-	actionPreview   = "preview"
-	actionApply     = "apply"
-	actionRevert    = "revert"
-	actionQuit      = "quit"
-	actionUsageAuto = "usageAuto"
+	actionPreview        = "preview"
+	actionApply          = "apply"
+	actionRevert         = "revert"
+	actionQuit           = "quit"
+	actionUsageAuto      = "usageAuto"
+	actionBatteryPreview = "batteryPreview"
 )
 
 func settingsCommandPath() string {
@@ -85,6 +89,8 @@ func (a *App) onSettingsCommand() {
 			return
 		}
 		a.usageSvc.SetAutoCheckinAll(cmd.Enabled)
+	case actionBatteryPreview:
+		a.previewBatteryLowAlert(cmd.Mode, cmd.Sound, cmd.Effect)
 	case actionQuit:
 		a.Quit()
 	}
@@ -141,6 +147,54 @@ func (a *App) Revert() {
 		return
 	}
 	platform.NotifySettingsCommand()
+}
+
+func (a *App) PreviewBatteryLowAlert(mode, sound, effect string) error {
+	if a.settingsOnly {
+		if !platform.SidebarRunning() {
+			return errors.New(i18n.T("侧边栏未运行，无法预览"))
+		}
+		if err := writeSettingsCommand(settingsCommand{Action: actionBatteryPreview, Mode: mode, Sound: sound, Effect: effect}); err != nil {
+			return err
+		}
+		if !platform.NotifySettingsCommand() {
+			return errors.New(i18n.T("无法通知侧边栏"))
+		}
+		return nil
+	}
+	a.previewBatteryLowAlert(mode, sound, effect)
+	return nil
+}
+
+func (a *App) previewBatteryLowAlert(mode, sound, effect string) {
+	settings := a.GetSettings()
+	if mode == "" {
+		mode = settings.BatteryLowAlert
+	}
+	if sound == "" {
+		sound = settings.BatteryLowSound
+	}
+	if effect == "" {
+		effect = settings.BatteryLowEffect
+	}
+	sound = normalizeReminderSound(sound)
+	effect = normalizeBatteryLowEffect(effect)
+	message := batteryLowMessage([]model.PeripheralBattery{{Kind: "mouse", Percent: 15}})
+	switch mode {
+	case "none":
+		return
+	case "timer":
+		if a.window != nil {
+			a.window.Reveal("battery")
+		}
+		playReminderSound(sound)
+		a.emit("battery:low", map[string]interface{}{"message": message, "preview": true, "effect": effect})
+	default:
+		playReminderSound(sound)
+		if a.host != nil {
+			a.host.Notify(i18n.T("电量偏低"), message)
+		}
+	}
 }
 
 func (a *App) UsageAutoAll() bool {

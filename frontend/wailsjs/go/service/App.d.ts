@@ -86,6 +86,8 @@ export function PrepositionWindow():Promise<void>;
 
 export function Preview(arg1:model.Settings):Promise<void>;
 
+export function PreviewBatteryLowAlert(arg1:string,arg2:string,arg3:string):Promise<void>;
+
 export function PreviewTimerSound(arg1:string):Promise<void>;
 
 export function Quit():Promise<void>;

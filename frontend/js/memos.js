@@ -5,6 +5,7 @@ import { setTipPreview, hideTip } from './tooltip.js';
 
 const PARAGRAPH_MARK = '\n· ';
 const TAG_RE = /(^|\s)#([\p{L}\p{N}_-]+)/gu;
+const DRAFT_ID = '__memo_draft__';
 const SAVE_DELAY = 450;
 const PREVIEW_FRAME = 30;
 const PREVIEW_FPS = 30;
@@ -30,33 +31,41 @@ let pathDropStamp = 0;
 
 const MEMO_TINTS = [
   { tint: '', label: '默认' },
-  { tint: '#2d5b90', label: '藏蓝' },
-  { tint: '#2a6a54', label: '墨绿' },
-  { tint: '#26707c', label: '墨青' },
-  { tint: '#5b4680', label: '紫夜' },
-  { tint: '#7d5a38', label: '暖褐' },
-  { tint: '#8c4455', label: '绛红' },
-  { tint: '#4b5672', label: '黛灰' },
-  { tint: '#72662f', label: '橄榄' },
+  { tint: '#30549c', label: '藏蓝' },
+  { tint: '#2e6b3f', label: '墨绿' },
+  { tint: '#176a73', label: '墨青' },
+  { tint: '#5b4690', label: '紫夜' },
+  { tint: '#86522c', label: '暖褐' },
+  { tint: '#8c4052', label: '绛红' },
+  { tint: '#8a3d7a', label: '莓紫' },
+  { tint: '#616b24', label: '橄榄' },
 ];
 
 const LEGACY_TINTS = {
-  '#152742': '#2d5b90',
-  '#22456e': '#2d5b90',
-  '#12312b': '#2a6a54',
-  '#1d4a3c': '#2a6a54',
-  '#0f3237': '#26707c',
-  '#1a5058': '#26707c',
-  '#2b1d3f': '#5b4680',
-  '#3f3160': '#5b4680',
-  '#33241a': '#7d5a38',
-  '#4d3823': '#7d5a38',
-  '#3a1d26': '#8c4455',
-  '#552a36': '#8c4455',
-  '#23283a': '#4b5672',
-  '#363d58': '#4b5672',
-  '#2e2a14': '#72662f',
-  '#453f1e': '#72662f',
+  '#152742': '#30549c',
+  '#22456e': '#30549c',
+  '#12312b': '#2e6b3f',
+  '#1d4a3c': '#2e6b3f',
+  '#0f3237': '#176a73',
+  '#1a5058': '#176a73',
+  '#2b1d3f': '#5b4690',
+  '#3f3160': '#5b4690',
+  '#33241a': '#86522c',
+  '#4d3823': '#86522c',
+  '#3a1d26': '#8c4052',
+  '#552a36': '#8c4052',
+  '#23283a': '#8a3d7a',
+  '#363d58': '#8a3d7a',
+  '#2e2a14': '#616b24',
+  '#453f1e': '#616b24',
+  '#2d5b90': '#30549c',
+  '#2a6a54': '#2e6b3f',
+  '#26707c': '#176a73',
+  '#5b4680': '#5b4690',
+  '#7d5a38': '#86522c',
+  '#8c4455': '#8c4052',
+  '#4b5672': '#8a3d7a',
+  '#72662f': '#616b24',
 };
 
 const ATTACH_ICONS = {
@@ -255,6 +264,13 @@ export function createMemos() {
 
   function cardNode(memoId) {
     return [...listEl.children].find((c) => c.dataset.memoId === memoId) || null;
+  }
+
+  function discardDraft(draftId, card) {
+    items = items.filter((n) => n.id !== draftId);
+    live.delete(draftId);
+    if (card) card.remove();
+    if (!listEl.children.length) renderEmpty();
   }
 
   function renderEmpty() {
@@ -489,6 +505,10 @@ export function createMemos() {
       e.preventDefault();
     });
     card.addEventListener('contextmenu', (e) => {
+      if (ref.note.draft) {
+        e.preventDefault();
+        return;
+      }
       if (card.classList.contains('editing')) return;
       e.preventDefault();
       e.stopPropagation();
@@ -501,10 +521,14 @@ export function createMemos() {
     ta.rows = 1;
     ta.spellcheck = false;
 
-    ta.addEventListener('paste', (e) => {
+    ta.addEventListener('paste', async (e) => {
       const files = clipboardFiles(e);
       if (!files.length) return;
       e.preventDefault();
+      if (ref.note.draft) {
+        await commit();
+        if (ref.note.draft) return;
+      }
       uploadFiles(ref, files);
     });
 
@@ -525,9 +549,13 @@ export function createMemos() {
       e.preventDefault();
       const stamp = Date.now();
       if (dropTimer) clearTimeout(dropTimer);
-      dropTimer = setTimeout(() => {
+      dropTimer = setTimeout(async () => {
         dropTimer = null;
         if (pathDropStamp > stamp) return;
+        if (ref.note.draft) {
+          await commit();
+          if (ref.note.draft) return;
+        }
         uploadFiles(ref, files);
       }, 400);
     });
@@ -537,6 +565,13 @@ export function createMemos() {
 
     const meta = el('div', 'memo-meta memo-meta-view');
     meta.append(timeEl);
+    if (memo.pinned) {
+      card.classList.add('pinned');
+      const pinMark = el('span', 'memo-pin-mark');
+      pinMark.appendChild(svgIcon('i-tack'));
+      pinMark.appendChild(el('span', '', t('置顶')));
+      meta.appendChild(pinMark);
+    }
     const tagBar = el('div', 'memo-meta memo-meta-edit');
     const tagHash = el('span', 'tag-hash');
     tagHash.appendChild(svgIcon('i-hash'));
@@ -562,7 +597,8 @@ export function createMemos() {
       attachments.forEach((att) => attachList.appendChild(attachmentNode(ref, att)));
     }
 
-    live.set(memo.id, { ref, renderAttachments, timeEl });
+    const entry = { ref, renderAttachments, timeEl };
+    live.set(memo.id, entry);
     renderAttachments();
 
     function renderTags() {
@@ -588,6 +624,11 @@ export function createMemos() {
     }
 
     async function saveTags(tags) {
+      if (ref.note.draft) {
+        await commit();
+        if (ref.note.draft) return;
+        tags = Array.from(new Set([...(ref.note.tags || []), ...tags]));
+      }
       try {
         ref.note = await Memos.update(ref.note.id, null, tags, null);
         renderTags();
@@ -627,6 +668,7 @@ export function createMemos() {
     renderTags();
 
     let timer = null;
+    let draftPromise = null;
 
     function clearTimer() {
       if (!timer) return;
@@ -635,6 +677,44 @@ export function createMemos() {
     }
 
     async function commit() {
+      if (!card.isConnected) return;
+      if (ref.note.draft) {
+        if (draftPromise) {
+          await draftPromise;
+        } else {
+          const text = ta.value;
+          if (!text.trim()) {
+            discardDraft(ref.note.id, card);
+            return;
+          }
+          draftPromise = (async () => {
+            try {
+              const saved = await Memos.create(text, parseTags(text));
+              if (!ta.value.trim()) {
+                await Memos.remove(saved.id).catch(() => {});
+                discardDraft(ref.note.id, card);
+                return;
+              }
+              const draftId = ref.note.id;
+              ref.note = saved;
+              card.dataset.memoId = saved.id;
+              if (live.get(draftId) === entry) live.delete(draftId);
+              live.set(saved.id, entry);
+              const index = items.findIndex((n) => n.id === draftId);
+              if (index >= 0) items[index] = saved;
+              else items.unshift(saved);
+              timeEl.textContent = relTime(saved.updatedAt);
+              renderTags();
+            } catch (err) {
+              toast(t('保存失败'));
+            } finally {
+              draftPromise = null;
+            }
+          })();
+          await draftPromise;
+        }
+        if (ref.note.draft) return;
+      }
       const text = ta.value;
       if (text === ref.note.text) return;
       const merged = Array.from(new Set([...(ref.note.tags || []), ...parseTags(text)]));
@@ -674,17 +754,27 @@ export function createMemos() {
     return { card, ta, commit };
   }
 
-  async function addMemo() {
-    let saved;
-    try {
-      saved = await Memos.create('', []);
-    } catch (err) {
-      toast(t('保存失败'));
+  function addMemo() {
+    const existingCard = cardNode(DRAFT_ID);
+    if (existingCard) {
+      const existingInput = existingCard.querySelector('.memo-text');
+      if (existingInput) existingInput.focus();
       return;
     }
-    addToItems(saved);
+    const now = new Date().toISOString();
+    addToItems({
+      id: DRAFT_ID,
+      draft: true,
+      text: '',
+      tags: [],
+      attachments: [],
+      tint: '',
+      pinned: false,
+      createdAt: now,
+      updatedAt: now,
+    });
     render();
-    const card = cardNode(saved.id);
+    const card = cardNode(DRAFT_ID);
     const ta = card ? card.querySelector('.memo-text') : null;
     if (ta) ta.focus();
   }
