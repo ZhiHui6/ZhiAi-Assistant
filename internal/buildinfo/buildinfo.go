@@ -2,7 +2,7 @@ package buildinfo
 
 import "runtime"
 
-var Version = "1.5.0"
+var Version = "1.5.1"
 
 const (
 	AppName = "智爱小助手"
@@ -14,6 +14,7 @@ const (
 	ReleasesURL      = ProjectURL + "/releases"
 	IssuesURL        = ProjectURL + "/issues"
 	LatestReleaseAPI = "https://api.github.com/repos/" + Repo + "/releases/latest"
+	ReleasesAtomURL  = ProjectURL + "/releases.atom"
 )
 
 func Arch() string {

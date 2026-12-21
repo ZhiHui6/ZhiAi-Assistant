@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"io"
 	"net/http"
@@ -13,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	xhtml "golang.org/x/net/html"
 
 	"zhi-ai-assistant/internal/buildinfo"
 	"zhi-ai-assistant/internal/core/store"
@@ -63,7 +66,7 @@ type ghAsset struct {
 func (a *App) AboutInfo() AboutInfo {
 	version := normalizeVersion(buildinfo.Version)
 	if version == "" {
-		version = "1.5.0"
+		version = "1.5.1"
 	}
 	return AboutInfo{
 		Name:        i18n.T(buildinfo.AppName),
@@ -225,9 +228,27 @@ func fetchLatestRelease() (ghRelease, error) {
 	case http.StatusOK:
 	case http.StatusNotFound:
 		return ghRelease{}, errors.New(i18n.T("项目尚未发布版本"))
-	case http.StatusForbidden:
-		return ghRelease{}, errors.New(i18n.T("GitHub 访问受限，请稍后重试或直接打开发布页"))
+	case http.StatusForbidden, http.StatusTooManyRequests:
+		if rel, fallbackErr := fetchLatestReleaseAtom(); fallbackErr == nil {
+			return rel, nil
+		}
+		if wait, limited := rateLimitWait(resp); limited {
+			minutes := int((wait + time.Minute - 1) / time.Minute)
+			if minutes < 1 {
+				minutes = 1
+			}
+			return ghRelease{}, errors.New(i18n.TF("GitHub 访问受限，约 %d 分钟后可重试，或直接打开发布页", minutes))
+		}
+		if resp.StatusCode == http.StatusForbidden {
+			return ghRelease{}, errors.New(i18n.T("GitHub 访问受限，请稍后重试或直接打开发布页"))
+		}
+		return ghRelease{}, errors.New(i18n.TF("检查更新失败（HTTP %d）", resp.StatusCode))
 	default:
+		if resp.StatusCode >= http.StatusInternalServerError {
+			if rel, fallbackErr := fetchLatestReleaseAtom(); fallbackErr == nil {
+				return rel, nil
+			}
+		}
 		return ghRelease{}, errors.New(i18n.TF("检查更新失败（HTTP %d）", resp.StatusCode))
 	}
 	var rel ghRelease
@@ -235,6 +256,169 @@ func fetchLatestRelease() (ghRelease, error) {
 		return ghRelease{}, errors.New(i18n.T("更新信息解析失败"))
 	}
 	return rel, nil
+}
+
+func rateLimitWait(resp *http.Response) (time.Duration, bool) {
+	if resp == nil {
+		return 0, false
+	}
+	if resp.Header.Get("X-RateLimit-Remaining") == "0" {
+		if reset, err := strconv.ParseInt(strings.TrimSpace(resp.Header.Get("X-RateLimit-Reset")), 10, 64); err == nil {
+			wait := time.Until(time.Unix(reset, 0))
+			if wait < 0 {
+				wait = 0
+			}
+			return wait, true
+		}
+	}
+	if raw := strings.TrimSpace(resp.Header.Get("Retry-After")); raw != "" {
+		if seconds, err := strconv.Atoi(raw); err == nil && seconds >= 0 {
+			return time.Duration(seconds) * time.Second, true
+		}
+	}
+	return 0, false
+}
+
+type atomFeed struct {
+	Entries []atomEntry `xml:"entry"`
+}
+
+type atomEntry struct {
+	Title   string     `xml:"title"`
+	Updated string     `xml:"updated"`
+	Links   []atomLink `xml:"link"`
+	Content string     `xml:"content"`
+}
+
+type atomLink struct {
+	Rel  string `xml:"rel,attr"`
+	Href string `xml:"href,attr"`
+}
+
+func fetchLatestReleaseAtom() (ghRelease, error) {
+	req, err := http.NewRequest(http.MethodGet, buildinfo.ReleasesAtomURL, nil)
+	if err != nil {
+		return ghRelease{}, err
+	}
+	req.Header.Set("Accept", "application/atom+xml")
+	req.Header.Set("User-Agent", buildinfo.AppSlug+"/"+normalizeVersion(buildinfo.Version))
+	client := &http.Client{Timeout: 12 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return ghRelease{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return ghRelease{}, errors.New("atom feed unavailable")
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return ghRelease{}, err
+	}
+	return parseAtomRelease(raw)
+}
+
+func parseAtomRelease(raw []byte) (ghRelease, error) {
+	var feed atomFeed
+	if err := xml.Unmarshal(raw, &feed); err != nil {
+		return ghRelease{}, err
+	}
+	if len(feed.Entries) == 0 {
+		return ghRelease{}, errors.New("atom feed has no releases")
+	}
+	entry := feed.Entries[0]
+	tag := strings.TrimSpace(entry.Title)
+	if tag == "" {
+		return ghRelease{}, errors.New("atom release missing tag")
+	}
+	rel := ghRelease{
+		TagName: tag,
+		HTMLURL: buildinfo.ProjectURL + "/releases/tag/" + tag,
+		Body:    atomHTMLToText(entry.Content),
+	}
+	for _, link := range entry.Links {
+		if link.Rel == "alternate" && strings.TrimSpace(link.Href) != "" {
+			rel.HTMLURL = strings.TrimSpace(link.Href)
+			break
+		}
+	}
+	if t, err := time.Parse(time.RFC3339, strings.TrimSpace(entry.Updated)); err == nil {
+		rel.PublishedAt = t
+	}
+	if version := normalizeVersion(tag); version != "" {
+		asset := buildinfo.AppSlug + "-" + version + "-" + buildinfo.Arch() + ".exe"
+		base := buildinfo.ProjectURL + "/releases/download/" + tag + "/" + asset
+		rel.Assets = []ghAsset{
+			{Name: asset, BrowserDownloadURL: base},
+			{Name: asset + ".sha256", BrowserDownloadURL: base + ".sha256"},
+		}
+	}
+	return rel, nil
+}
+
+func atomHTMLToText(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	var b strings.Builder
+	tokenizer := xhtml.NewTokenizer(strings.NewReader(raw))
+	for {
+		switch tokenizer.Next() {
+		case xhtml.ErrorToken:
+			return tidyAtomText(b.String())
+		case xhtml.TextToken:
+			b.Write(tokenizer.Text())
+		case xhtml.StartTagToken, xhtml.SelfClosingTagToken:
+			name, _ := tokenizer.TagName()
+			switch string(name) {
+			case "h1":
+				b.WriteString("\n\n# ")
+			case "h2":
+				b.WriteString("\n\n## ")
+			case "h3":
+				b.WriteString("\n\n### ")
+			case "h4":
+				b.WriteString("\n\n#### ")
+			case "li":
+				b.WriteString("\n- ")
+			case "p", "div", "ul", "ol", "blockquote":
+				b.WriteString("\n")
+			case "br":
+				b.WriteString("\n")
+			}
+		case xhtml.EndTagToken:
+			name, _ := tokenizer.TagName()
+			switch string(name) {
+			case "h1", "h2", "h3", "h4", "p", "div", "ul", "ol", "blockquote":
+				b.WriteString("\n")
+			}
+		}
+	}
+}
+
+func tidyAtomText(text string) string {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	lines := strings.Split(text, "\n")
+	out := make([]string, 0, len(lines))
+	blanks := 0
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			blanks++
+			if blanks > 1 || len(out) == 0 {
+				continue
+			}
+			out = append(out, "")
+			continue
+		}
+		blanks = 0
+		out = append(out, line)
+	}
+	for len(out) > 0 && out[len(out)-1] == "" {
+		out = out[:len(out)-1]
+	}
+	return strings.Join(out, "\n")
 }
 
 func pickAssets(assets []ghAsset) (*ghAsset, *ghAsset) {

@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.1]
+
+### Fixed
+
+- Fixed update checks failing outright when the GitHub API is rate-limited: on 403 / 429 the app now falls back to the Releases Atom feed, which does not consume API quota, for the version, release notes and package URLs; if both sources fail it reports how many minutes until retry.
+
+### Improved
+
+- The Update and About page panels are now half as wide and centered.
+- Reworked the Update page layout: split it into a version/update card and an automatic-updates card, merged duplicated version and status lines, regrouped the action buttons, and added descriptions for each auto-update option; related controls are disabled when auto-check is off, and the help text now accurately documents the interval and where the settings live.
+- Reworked the Update page hierarchy and layout: split into version/update actions and automatic-update settings; merged duplicate version messages, moved View release notes into the update actions, removed redundant switch state text, and disabled dependent options when auto-check is off.
+- Corrected the Help page notes about the auto-check switch location and interval, and documented the Atom feed fallback when the GitHub API is rate-limited.
+
 ## [1.5.0]
 
 ### Added
@@ -127,6 +140,7 @@
 
 First public release.
 
+[1.5.1]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.1
 [1.5.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.0
 [1.4.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.4.0
 [1.3.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.3.0

@@ -66,8 +66,6 @@ const batteryShowConnectionEl = document.getElementById('setBatteryShowConnectio
 const updateIntervalEl = document.getElementById('setUpdateInterval');
 const updateAutoDownloadEl = document.getElementById('setUpdateAutoDownload');
 const updateAutoInstallEl = document.getElementById('setUpdateAutoInstall');
-const updateAutoDownloadStateEl = document.getElementById('updateAutoDownloadState');
-const updateAutoInstallStateEl = document.getElementById('updateAutoInstallState');
 const usagePlatformToggles = [
   { id: 'qoder', el: document.getElementById('setUsageQoder') },
   { id: 'workbuddy', el: document.getElementById('setUsageWorkBuddy') },
@@ -118,7 +116,6 @@ const viewNotesBtn = document.getElementById('viewUpdateNotes');
 const autoUpdateEl = document.getElementById('autoUpdate');
 const updateStatusEl = document.getElementById('updateStatus');
 const updateDetailEl = document.getElementById('updateDetail');
-const updateLatestEl = document.getElementById('updateLatest');
 const updateDateEl = document.getElementById('updateDate');
 const installUpdateBtn = document.getElementById('installUpdate');
 const openReleaseBtn = document.getElementById('openRelease');
@@ -300,15 +297,11 @@ function paintSwitchStates() {
   });
 }
 
-function syncUpdateSwitchStates() {
-  if (updateAutoDownloadStateEl) {
-    updateAutoDownloadStateEl.textContent = updateAutoDownloadEl.checked ? t('开') : t('关');
-    updateAutoDownloadStateEl.classList.toggle('on', updateAutoDownloadEl.checked);
-  }
-  if (updateAutoInstallStateEl) {
-    updateAutoInstallStateEl.textContent = updateAutoInstallEl.checked ? t('开') : t('关');
-    updateAutoInstallStateEl.classList.toggle('on', updateAutoInstallEl.checked);
-  }
+function syncUpdateDependencies() {
+  const enabled = autoUpdateEl.checked;
+  updateIntervalEl.disabled = !enabled;
+  updateAutoDownloadEl.disabled = !enabled;
+  updateAutoInstallEl.disabled = !enabled;
 }
 
 function fitWindow() {
@@ -952,7 +945,6 @@ function fillControls(s) {
   updateIntervalEl.value = String(s.updateIntervalHours ?? 6);
   updateAutoDownloadEl.checked = !!s.updateAutoDownload;
   updateAutoInstallEl.checked = !!s.updateAutoInstall;
-  syncUpdateSwitchStates();
   const targetMonitor = Number(s.targetMonitor ?? -1);
   monitorEl.value = String(
     monitorList.length <= 1 && targetMonitor < 0 && monitorList.length > 0
@@ -1043,14 +1035,8 @@ batteryLowAlertEl.addEventListener('change', () => {
 batteryLowEffectEl.addEventListener('change', commitNow);
 batteryShowConnectionEl.addEventListener('change', commitNow);
 updateIntervalEl.addEventListener('change', commitNow);
-updateAutoDownloadEl.addEventListener('change', () => {
-  syncUpdateSwitchStates();
-  commitNow();
-});
-updateAutoInstallEl.addEventListener('change', () => {
-  syncUpdateSwitchStates();
-  commitNow();
-});
+updateAutoDownloadEl.addEventListener('change', commitNow);
+updateAutoInstallEl.addEventListener('change', commitNow);
 monitorEl.addEventListener('change', commitNow);
 autostartEl.addEventListener('change', commitNow);
 hotkeyEl.addEventListener('change', commitNow);
@@ -1237,16 +1223,26 @@ function friendlyError(err) {
   return String(err).replace(/^Error:\s*/, '');
 }
 
-function showUpdateSummary(info) {
+function setUpdateStatus(text, tone = '') {
+  updateStatusEl.textContent = text;
+  if (tone) updateStatusEl.dataset.tone = tone;
+  else delete updateStatusEl.dataset.tone;
+}
+
+function renderUpdate(info) {
   if (!info || !info.latest) return;
   latestInfo = info;
-  updateStatusEl.textContent = tp('发现新版本 v{v}', { v: info.latest });
-  if (!info.canInstall) updateStatusEl.textContent += t(' · 可前往发布页手动下载');
-  updateLatestEl.textContent = tp('最新版本 v{v}', { v: info.latest });
+  const status = tp('发现新版本 v{v}', { v: info.latest }) + (info.canInstall ? '' : t(' · 可前往发布页手动下载'));
+  setUpdateStatus(status, 'update');
   updateDateEl.textContent = info.publishedAt || '';
   updateDetailEl.hidden = false;
-  viewNotesBtn.hidden = false;
+  updateConfirmEl.hidden = true;
   installUpdateBtn.hidden = !info.canInstall;
+  installUpdateBtn.disabled = false;
+}
+
+function showUpdateSummary(info) {
+  renderUpdate(info);
 }
 
 async function loadAboutInfo() {
@@ -1264,7 +1260,7 @@ async function loadAboutInfo() {
   } catch (err) {
     aboutVersionEl.textContent = '—';
     aboutMetaEl.textContent = t('版本信息不可用');
-    updateStatusEl.textContent = t('无法读取版本信息');
+    setUpdateStatus(t('无法读取版本信息'), 'error');
   }
 }
 
@@ -1275,6 +1271,7 @@ async function loadAbout() {
 async function loadUpdate() {
   await loadAboutInfo();
   autoUpdateEl.checked = await App.getAutoUpdateCheck().catch(() => true);
+  syncUpdateDependencies();
   const notice = await App.updateNotice().catch(() => null);
   if (notice) showUpdateSummary(notice);
 }
@@ -1295,7 +1292,8 @@ function switchPage(name) {
 
 async function checkUpdate() {
   checkUpdateBtn.disabled = true;
-  updateStatusEl.textContent = t('正在检查更新…');
+  setUpdateStatus(t('正在检查更新…'));
+  updateDateEl.textContent = '';
   updateDetailEl.hidden = true;
   updateConfirmEl.hidden = true;
   latestInfo = null;
@@ -1303,21 +1301,12 @@ async function checkUpdate() {
     const info = await App.checkUpdate();
     latestInfo = info;
     if (!info.hasUpdate) {
-      updateStatusEl.textContent = tp('已是最新版本（v{v}）', { v: info.current });
-      viewNotesBtn.hidden = true;
+      setUpdateStatus(t('已是最新版本'), 'ok');
       return;
     }
-    updateStatusEl.textContent = tp('发现新版本 v{v}', { v: info.latest });
-    updateLatestEl.textContent = tp('最新版本 v{v}', { v: info.latest });
-    updateDateEl.textContent = info.publishedAt || '';
-    updateDetailEl.hidden = false;
-    viewNotesBtn.hidden = false;
-    installUpdateBtn.hidden = !info.canInstall;
-    if (!info.canInstall) {
-      updateStatusEl.textContent += t(' · 发布包未提供校验文件，请前往发布页下载');
-    }
+    renderUpdate(info);
   } catch (err) {
-    updateStatusEl.textContent = friendlyError(err);
+    setUpdateStatus(friendlyError(err), 'error');
   } finally {
     checkUpdateBtn.disabled = false;
   }
@@ -1328,7 +1317,7 @@ async function openUpdateNotes() {
   try {
     await App.openNotesWindow();
   } catch (err) {
-    updateStatusEl.textContent = friendlyError(err);
+    setUpdateStatus(friendlyError(err), 'error');
   } finally {
     viewNotesBtn.disabled = false;
   }
@@ -1339,13 +1328,13 @@ async function installUpdate() {
   updateConfirmEl.hidden = true;
   installUpdateBtn.hidden = true;
   checkUpdateBtn.disabled = true;
-  updateStatusEl.textContent = t('正在下载并校验更新…');
+  setUpdateStatus(t('正在下载并校验更新…'));
   try {
     await App.installUpdate();
-    updateStatusEl.textContent = t('更新完成，正在重启侧边栏…');
+    setUpdateStatus(t('更新完成，正在重启侧边栏…'), 'ok');
     setTimeout(() => App.closeSettings().catch(() => {}), 900);
   } catch (err) {
-    updateStatusEl.textContent = friendlyError(err);
+    setUpdateStatus(friendlyError(err), 'error');
     checkUpdateBtn.disabled = false;
     if (latestInfo && latestInfo.canInstall) installUpdateBtn.hidden = false;
   }
@@ -1408,6 +1397,7 @@ winBody.addEventListener('touchstart', releaseNavClickLock, { passive: true });
 checkUpdateBtn.addEventListener('click', checkUpdate);
 viewNotesBtn.addEventListener('click', openUpdateNotes);
 autoUpdateEl.addEventListener('change', () => {
+  syncUpdateDependencies();
   App.setAutoUpdateCheck(autoUpdateEl.checked).catch(() => {});
 });
 onEvent('settings:page', (page) => {

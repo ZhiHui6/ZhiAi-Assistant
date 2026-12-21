@@ -1025,9 +1025,9 @@
             <span class="help-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
             <div class="help-body">
               <h3>更新程序</h3>
-              <p>在设置窗口的「更新」页点击检查更新，程序会读取 GitHub Releases 的最新版本。发布包带校验信息时可下载并自动替换；缺少校验文件时只能前往发布页手动下载。</p>
+              <p>在设置窗口的「更新」页点击检查更新，程序会读取 GitHub Releases 的最新版本。发布包带校验信息时可下载并自动替换；缺少校验文件时只能前往发布页手动下载；GitHub API 访问受限时会自动改用 Releases Atom 源读取最新版本。</p>
               <p>内置更新会先关闭侧边栏、校验文件哈希、替换程序并自动重启；数据目录与设置不受影响。</p>
-              <p>自动检查会在启动时与每 6 小时静默进行一次，发现新版本时设置按钮上会显示红点；可在关于页关闭自动检查。</p>
+              <p>自动检查会在启动后静默进行一次，之后按设置的间隔检查，发现新版本时设置按钮上会显示红点；可在「更新」页调整检查间隔或关闭自动检查，并设置自动下载与自动安装。</p>
             </div>
           </section>
 
@@ -1043,18 +1043,42 @@
       </div>
 
       <div class="s-page" id="pageUpdate" hidden>
-        <section class="s-group">
-          <div class="field-top">
-            <span class="update-current">当前版本 <b id="aboutVersion">—</b></span>
+        <section class="s-group update-panel">
+          <div class="update-head">
+            <span class="update-version">当前版本 <b id="aboutVersion">—</b></span>
             <button class="btn sm" id="checkUpdate">检查更新</button>
-            <button class="btn sm" id="viewUpdateNotes" hidden>查看更新内容</button>
           </div>
-          <div class="about-auto">
-            <span>自动检查更新</span>
+          <div class="update-summary">
+            <p class="update-status" id="updateStatus">尚未检查更新</p>
+            <span class="update-date" id="updateDate"></span>
+          </div>
+          <div class="update-detail" id="updateDetail" hidden>
+            <div class="update-actions">
+              <button class="btn primary" id="installUpdate" hidden>下载并安装</button>
+              <button class="btn" id="viewUpdateNotes">查看更新内容</button>
+              <button class="btn ghost" id="openRelease">前往发布页</button>
+            </div>
+            <div class="update-confirm" id="updateConfirm" hidden>
+              <p>更新会关闭并重启侧边栏，校验 SHA-256 后替换程序文件；数据与设置不受影响。</p>
+              <div class="update-confirm-actions">
+                <button class="btn primary" id="updateConfirmYes">确认安装</button>
+                <button class="btn ghost" id="updateConfirmNo">取消</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="s-group update-auto">
+          <h3>自动更新</h3>
+          <div class="update-row">
+            <span class="update-row-label">
+              <span>自动检查更新</span>
+              <span class="update-row-hint">启动后静默检查一次，之后按间隔检查；发现新版本会在设置按钮显示红点</span>
+            </span>
             <input type="checkbox" id="autoUpdate" class="switch" aria-label="自动检查更新" checked />
           </div>
-          <div class="about-auto">
-            <span>检查间隔</span>
+          <div class="update-row">
+            <span class="update-row-label"><span>检查间隔</span></span>
             <span class="s-cell-ctrl">
               <select id="setUpdateInterval" aria-label="检查更新间隔">
                 <option value="1">1 小时</option>
@@ -1065,31 +1089,19 @@
               </select>
             </span>
           </div>
-          <div class="about-auto">
-            <span>自动下载更新</span>
-            <span class="about-auto-right"><output class="s-cell-state" id="updateAutoDownloadState">关</output><input type="checkbox" id="setUpdateAutoDownload" class="switch" aria-label="自动下载更新" /></span>
+          <div class="update-row">
+            <span class="update-row-label">
+              <span>自动下载更新</span>
+              <span class="update-row-hint">发现新版本后在后台下载并校验，安装时无需再等待</span>
+            </span>
+            <input type="checkbox" id="setUpdateAutoDownload" class="switch" aria-label="自动下载更新" />
           </div>
-          <div class="about-auto">
-            <span>自动安装更新</span>
-            <span class="about-auto-right"><output class="s-cell-state" id="updateAutoInstallState">关</output><input type="checkbox" id="setUpdateAutoInstall" class="switch" aria-label="自动安装更新" /></span>
-          </div>
-          <p class="update-status" id="updateStatus">尚未检查更新</p>
-          <div class="update-detail" id="updateDetail" hidden>
-            <div class="update-line">
-              <span id="updateLatest"></span>
-              <span class="update-date" id="updateDate"></span>
-            </div>
-            <div class="update-actions">
-              <button class="btn primary" id="installUpdate" hidden>下载并安装</button>
-              <button class="btn" id="openRelease">前往发布页</button>
-            </div>
-            <div class="update-confirm" id="updateConfirm" hidden>
-              <p>更新会关闭并重启侧边栏，校验 SHA-256 后替换程序文件；数据与设置不受影响。</p>
-              <div class="update-confirm-actions">
-                <button class="btn primary" id="updateConfirmYes">确认安装</button>
-                <button class="btn ghost" id="updateConfirmNo">取消</button>
-              </div>
-            </div>
+          <div class="update-row">
+            <span class="update-row-label">
+              <span>自动安装更新</span>
+              <span class="update-row-hint">下载并校验后自动替换程序，重启侧边栏完成更新</span>
+            </span>
+            <input type="checkbox" id="setUpdateAutoInstall" class="switch" aria-label="自动安装更新" />
           </div>
         </section>
       </div>
