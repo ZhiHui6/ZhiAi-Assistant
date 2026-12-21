@@ -11,7 +11,7 @@
   <img alt="Go 1.27+" src="https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white">
   <img alt="Wails v2" src="https://img.shields.io/badge/Wails-v2-DF0000">
   <img alt="版本 1.5.1" src="https://img.shields.io/badge/version-1.5.1-2F6FED">
-  <img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue">
+  <img alt="MITNC-1.0" src="https://img.shields.io/badge/license-MITNC--1.0-red">
 </p>
 
 ## 界面一览
@@ -205,8 +205,8 @@ tools/i18n/              多语言词条清单与 locales.js 生成脚本
 
 ## 许可证
 
-智爱小助手基于 [GNU General Public License v3.0](LICENSE) 开源。Copyright (C) 2026 ZhiHui6.
+智爱小助手基于 [MIT + NO CLAUDE 许可证（MITNC-1.0）](LICENSE) 发布。Copyright (C) 2026 ZhiHui6.
 
-本程序是自由软件：你可以在自由软件基金会发布的 GNU 通用公共许可证第 3 版条款下重新分发和/或修改它。分发本程序的目的是希望它有用，但不提供任何担保。
+除 Anthropic, PBC 及其关联方外，任何人均可按 MIT 风格条款自由使用、修改与分发；完整条款见 [LICENSE](LICENSE)。
 
 > AI生成

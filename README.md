@@ -11,7 +11,7 @@
   <img alt="Go 1.27+" src="https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white">
   <img alt="Wails v2" src="https://img.shields.io/badge/Wails-v2-DF0000">
   <img alt="version 1.5.1" src="https://img.shields.io/badge/version-1.5.1-2F6FED">
-  <img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue">
+  <img alt="MITNC-1.0" src="https://img.shields.io/badge/license-MITNC--1.0-red">
 </p>
 
 ## Screenshots
@@ -205,8 +205,8 @@ tools/i18n/              Locale entry lists and the locales.js generator
 
 ## License
 
-ZhiAi Assistant is open source under the [GNU General Public License v3.0](LICENSE). Copyright (C) 2026 ZhiHui6.
+ZhiAi Assistant is source-available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Copyright (C) 2026 ZhiHui6.
 
-This program is free software: you can redistribute it and/or modify it under the terms of version 3 of the GNU General Public License as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY.
+MIT-style permissive terms for everyone except Anthropic, PBC and its affiliates; see [LICENSE](LICENSE) for the full terms.
 
 > AI生成
