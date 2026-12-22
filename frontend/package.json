@@ -3,6 +3,7 @@
   "private": true,
   "description": "智爱小助手前端：原生 ES Module，无打包步骤",
   "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "lint": "eslint js"
   },

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.2]
+
+### Fixed
+
+- Fixed the sidebar covering other windows while unfocused: removed the topmost logic tied to desktop focus, so the panel is raised above other windows only when explicitly activated (panel click, hotkey or tray reveal).
+
 ## [1.5.1]
 
 ### Fixed
@@ -140,6 +146,7 @@
 
 First public release.
 
+[1.5.2]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.2
 [1.5.1]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.1
 [1.5.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.0
 [1.4.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.4.0

@@ -15,8 +15,6 @@ type Window struct {
 	shown   bool
 	last    winstate.Placement
 	placed  bool
-	topmost bool
-	overlay uintptr
 	blurSet bool
 	blurOn  bool
 }
@@ -99,28 +97,6 @@ func (w *Window) UndoMinimize() bool {
 	}
 	w.Apply(w.last)
 	return true
-}
-
-func (w *Window) SetDesktopOverlay(overlay uintptr) {
-	if overlay != 0 {
-		w.overlay = overlay
-		if !w.topmost {
-			win32.SetWindowPos(w.hwnd, win32.HWND_TOPMOST, 0, 0, 0, 0,
-				win32.SWP_NOMOVE|win32.SWP_NOSIZE|win32.SWP_NOACTIVATE)
-			w.topmost = true
-		}
-		return
-	}
-	if !w.topmost {
-		return
-	}
-	if w.overlay != 0 && win32.IsWindowVisible(w.overlay) {
-		return
-	}
-	win32.SetWindowPos(w.hwnd, win32.HWND_NOTOPMOST, 0, 0, 0, 0,
-		win32.SWP_NOMOVE|win32.SWP_NOSIZE|win32.SWP_NOACTIVATE)
-	w.topmost = false
-	w.overlay = 0
 }
 
 func (w *Window) Apply(p winstate.Placement) {

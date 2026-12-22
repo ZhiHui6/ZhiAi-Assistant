@@ -2,7 +2,7 @@ package buildinfo
 
 import "runtime"
 
-var Version = "1.5.1"
+var Version = "1.5.2"
 
 const (
 	AppName = "智爱小助手"

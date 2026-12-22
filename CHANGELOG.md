@@ -1,5 +1,11 @@
 # 更新日志
 
+## [1.5.2]
+
+### 修复
+
+- 修复侧边栏在未获得焦点时仍覆盖在其他窗口之上的问题：移除桌面焦点下的置顶逻辑，仅在主动激活（点击面板、热键或托盘唤出）时置于其他窗口之上。
+
 ## [1.5.1]
 
 ### 修复
@@ -137,6 +143,7 @@
 
 首个公开版本。
 
+[1.5.2]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.2
 [1.5.1]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.1
 [1.5.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.0
 [1.4.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.4.0
