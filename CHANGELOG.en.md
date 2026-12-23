@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.3]
+
+### Fixed
+
+- Fixed the broken Qoder browser sign-in URL in the Usage page (404): switched to the new qoder.cn sign-in page with an OAuth callback back to the usage page.
+- Fixed Qoder sign-in state not being detected after web login: cookies are now grouped per site for `qoder.cn` and `qoder.com.cn` and used against the web usage API, with same-origin and CSRF request headers added.
+- Fixed Qoder trial accounts with 0/0 quota being reported as "usage data format changed"; zero quota is now stored and shown normally.
+- Fixed Qoder accounts showing an internal identifier instead of the email; also ignored placeholder 9999 reset dates returned for trial accounts.
+
+### Improved
+
+- Zero-quota Qoder accounts now use the regular quota layout (progress bar, `0 / 0` numbers, percentage and update time) instead of a plain text notice.
+
 ## [1.5.2]
 
 ### Fixed
@@ -146,6 +159,7 @@
 
 First public release.
 
+[1.5.3]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.3
 [1.5.2]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.2
 [1.5.1]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.1
 [1.5.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.0

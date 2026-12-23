@@ -22,6 +22,15 @@ const (
 	qoderUsageURL    = qoderOpenAPI + "/sash/api/v2/me/usage"
 	qoderUsageAltURL = qoderOpenAPI + "/api/v2/quota/usage"
 	qoderCampaignURL = qoderOpenAPI + "/sash/api/v1/me/campaigns"
+
+	qoderWebBase      = "https://qoder.cn"
+	qoderWebCSRFEcho  = "_echo_csrf_using_sec_fetch_site_"
+	qoderWebUsagePath = "/api/v2/me/usages/big_model_credits"
+	qoderWebPlanPath  = "/api/v1/me/userplan"
+	qoderWebMePath    = "/api/v1/me"
+	qoderWebUsageURL  = qoderWebBase + qoderWebUsagePath
+	qoderWebPlanURL   = qoderWebBase + qoderWebPlanPath
+	qoderWebMeURL     = qoderWebBase + qoderWebMePath
 )
 
 type qoderProvider struct {
@@ -143,6 +152,10 @@ func qoderHeaders(auth Auth) map[string]string {
 }
 
 func (p *qoderProvider) Fetch(ctx context.Context, auth Auth) (model.UsageSnapshot, error) {
+	// 浏览器登录拿到的是 qoder.cn 网页会话 Cookie，没有 openapi 令牌，改读网页用量接口。
+	if strings.TrimSpace(auth.Token) == "" && strings.TrimSpace(auth.Cookie) != "" {
+		return p.fetchWeb(ctx, auth)
+	}
 	headers := qoderHeaders(auth)
 	raw, err := requestJSON(ctx, p.doer, http.MethodGet, qoderUsageURL, headers, nil)
 	debugLog("qoder", qoderUsageURL, raw, err)
@@ -151,6 +164,11 @@ func (p *qoderProvider) Fetch(ctx context.Context, auth Auth) (model.UsageSnapsh
 		debugLog("qoder", qoderUsageAltURL, raw, err)
 	}
 	if err != nil {
+		if strings.TrimSpace(auth.Cookie) != "" {
+			if snapshot, webErr := p.fetchWeb(ctx, auth); webErr == nil {
+				return snapshot, nil
+			}
+		}
 		return model.UsageSnapshot{}, qoderHTTPError(err)
 	}
 	root, err := decodeMap(raw)
@@ -389,6 +407,312 @@ func qoderHTTPError(err error) error {
 		return errors.New(i18n.TF("Qoder 请求失败（HTTP %d）", httpErr.Status))
 	}
 	return err
+}
+
+// fetchWeb 用浏览器登录得到的站点会话 Cookie 读取用量、套餐与账号信息。
+func (p *qoderProvider) fetchWeb(ctx context.Context, auth Auth) (model.UsageSnapshot, error) {
+	base := qoderWebBaseFor(auth)
+	usageURL := base + qoderWebUsagePath
+	planURL := base + qoderWebPlanPath
+	meURL := base + qoderWebMePath
+	headers := qoderWebHeaders(base, auth.Cookie)
+	raw, err := requestJSON(ctx, p.doer, http.MethodGet, usageURL, headers, nil)
+	debugLog("qoder-web", usageURL, raw, err)
+	if err != nil {
+		return model.UsageSnapshot{}, qoderHTTPError(err)
+	}
+	usageRoot, err := decodeMap(raw)
+	if err != nil {
+		return model.UsageSnapshot{}, err
+	}
+	total, used, remaining, unit, _, _, packs, ok := qoderWebQuota(usageRoot)
+	if !ok {
+		return model.UsageSnapshot{}, errors.New(i18n.T("Qoder 用量数据格式变化，暂时无法解析"))
+	}
+	plan, reset := "", ""
+	if planRaw, planErr := requestJSON(ctx, p.doer, http.MethodGet, planURL, headers, nil); planErr == nil {
+		debugLog("qoder-web", planURL, planRaw, planErr)
+		if planRoot, decodeErr := decodeMap(planRaw); decodeErr == nil {
+			plan = qoderWebPlanName(planRoot)
+			reset = qoderWebReset(planRoot)
+		}
+	}
+	account := ""
+	if meRaw, meErr := requestJSON(ctx, p.doer, http.MethodGet, meURL, headers, nil); meErr == nil {
+		debugLog("qoder-web", meURL, meRaw, meErr)
+		if meRoot, decodeErr := decodeMap(meRaw); decodeErr == nil {
+			account = qoderWebAccount(meRoot)
+		}
+	}
+	snapshot := model.UsageSnapshot{
+		Account:    maskAccount(account),
+		AccountRaw: account,
+		Plan:       plan,
+		Unit:       unit,
+		Total:      total,
+		Used:       used,
+		Remaining:  remaining,
+		Percent:    normalizedPercent(used, total, 0),
+		ResetAt:    reset,
+		Packs:      packs,
+		UpdatedAt:  p.now(),
+	}
+	if snapshot.Unit == "" {
+		snapshot.Unit = "credits"
+	}
+	return snapshot, nil
+}
+
+// qoderWebBaseFor 根据浏览器登录命中的站点选择用量接口域名（qoder.cn 或 qoder.com.cn）。
+func qoderWebBaseFor(auth Auth) string {
+	domain := strings.ToLower(strings.TrimSpace(auth.Domain))
+	domain = strings.TrimPrefix(strings.TrimPrefix(domain, "https://"), "http://")
+	domain = strings.TrimSuffix(domain, "/")
+	if strings.HasPrefix(domain, "qoder.") {
+		return "https://" + domain
+	}
+	return qoderWebBase
+}
+
+func qoderWebHeaders(base, cookie string) map[string]string {
+	headers := map[string]string{
+		"Cookie":           cookie,
+		"X-Requested-With": "XMLHttpRequest",
+		"X-Timezone":       "Asia/Shanghai",
+		"Referer":          base + "/account/usage",
+		"Origin":           base,
+		"Accept-Language":  "zh-CN,zh;q=0.9",
+		"User-Agent":       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0",
+		// 站点对页面导航不下发 qoder_csrf_token Cookie，而是用 Sec-Fetch-Site 回显占位符做 CSRF 校验。
+		"Sec-Fetch-Site": "same-origin",
+		"Sec-Fetch-Mode": "cors",
+		"Sec-Fetch-Dest": "empty",
+	}
+	csrf := cookieValue(cookie, "qoder_csrf_token")
+	if csrf == "" {
+		csrf = qoderWebCSRFEcho
+	}
+	headers["X-CSRF-TOKEN"] = csrf
+	return headers
+}
+
+// cookieValue 从 Cookie 请求头中取出指定名称的值。
+func cookieValue(header, name string) string {
+	for _, part := range strings.Split(header, ";") {
+		pair := strings.SplitN(strings.TrimSpace(part), "=", 2)
+		if len(pair) == 2 && strings.TrimSpace(pair[0]) == name {
+			return strings.TrimSpace(pair[1])
+		}
+	}
+	return ""
+}
+
+// qoderQuotaSummary 解析网页用量里的 quota_summary（limit_value / used_value / remaining_value / unit）。
+// 体验版 / 免费版账号的额度常为 0，不能把 0 当作格式异常。
+func qoderQuotaSummary(section any) (total, used, remaining float64, unit string, ok bool) {
+	m, _ := section.(map[string]any)
+	if m == nil {
+		return 0, 0, 0, "", false
+	}
+	summary := unwrapMap(m, "quota_summary", "quotaSummary")
+	if summary == nil {
+		return 0, 0, 0, "", false
+	}
+	totalValue, hasTotal := lookup(summary, "limit_value", "limitValue", "total")
+	if !hasTotal {
+		return 0, 0, 0, "", false
+	}
+	total = 0
+	if totalValue != nil {
+		if parsed, okTotal := numberValue(totalValue); okTotal {
+			total = parsed
+		} else {
+			return 0, 0, 0, "", false
+		}
+	}
+	if total < 0 {
+		total = 0
+	}
+	used, usedOK := num(summary, "used_value", "usedValue", "used")
+	remaining, remainOK := num(summary, "remaining_value", "remainingValue", "remaining")
+	if !usedOK && !remainOK {
+		used = 0
+		remaining = total
+	}
+	if !usedOK {
+		used = total - remaining
+	}
+	if !remainOK {
+		remaining = total - used
+	}
+	if used < 0 {
+		used = 0
+	}
+	if remaining < 0 {
+		remaining = 0
+	}
+	return total, used, remaining, text(summary, "unit"), true
+}
+
+func qoderWebQuota(root map[string]any) (float64, float64, float64, string, string, string, []model.UsagePack, bool) {
+	containers := []map[string]any{root}
+	for _, key := range []string{"data", "result", "quota"} {
+		if child := unwrapMap(root, key); child != nil {
+			containers = append(containers, child)
+		}
+	}
+	for _, container := range containers {
+		if total, used, remaining, unit, ok := qoderWebQuotaFrom(container); ok {
+			return total, used, remaining, unit, "", "", qoderWebPacks(container, unit), true
+		}
+	}
+	for _, container := range containers {
+		if text(container, "errorCode", "error") != "" {
+			return 0, 0, 0, "", "", "", nil, false
+		}
+	}
+	// 响应 200 但没有给出额度区块：按当前额度为 0 处理（例如体验版页面显示 0/0）。
+	return 0, 0, 0, "", "", "", nil, true
+}
+
+func qoderWebQuotaFrom(container map[string]any) (total, used, remaining float64, unit string, ok bool) {
+	// 主额度取订阅计划额度，其次取总额度；加量包单列，与桌面端接口口径一致。
+	foundSection := false
+	for _, key := range []string{"plan_quota", "planQuota", "total_quota", "totalQuota", "resource_package_quota", "resourcePackageQuota"} {
+		section, found := lookup(container, key)
+		if !found {
+			continue
+		}
+		foundSection = true
+		if t, u, r, un, valid := qoderQuotaSummary(section); valid {
+			total, used, remaining, unit, ok = t, u, r, un, true
+			break
+		}
+	}
+	if !ok && !foundSection {
+		return 0, 0, 0, "", false
+	}
+	if unit == "" {
+		unit = text(container, "unit")
+	}
+	return total, used, remaining, unit, true
+}
+
+func qoderWebPacks(root map[string]any, unit string) []model.UsagePack {
+	names := map[string]string{"plan_quota": "订阅额度", "planQuota": "订阅额度", "resource_package_quota": "加量包", "resourcePackageQuota": "加量包"}
+	var packs []model.UsagePack
+	seen := map[string]bool{}
+	for _, key := range []string{"plan_quota", "planQuota", "resource_package_quota", "resourcePackageQuota"} {
+		section, found := lookup(root, key)
+		if !found {
+			continue
+		}
+		total, _, remaining, secUnit, ok := qoderQuotaSummary(section)
+		if !ok {
+			continue
+		}
+		name := names[key]
+		if name == "" || seen[name] {
+			continue
+		}
+		seen[name] = true
+		if secUnit == "" {
+			secUnit = unit
+		}
+		packs = append(packs, model.UsagePack{Name: name, Total: total, Remaining: remaining, Unit: secUnit})
+	}
+	return packs
+}
+
+func qoderWebPlanName(root map[string]any) string {
+	maps := []map[string]any{root}
+	for _, key := range []string{"data", "plan", "subscription", "userplan", "user_plan"} {
+		if child := unwrapMap(root, key); child != nil {
+			maps = append(maps, child)
+		}
+	}
+	for index, m := range maps {
+		if value := text(m, "plan_name", "planName", "display_name", "displayName"); value != "" {
+			return qoderPlanDisplay(value)
+		}
+		if value := text(m, "plan_tier", "planTier"); value != "" {
+			return qoderPlanDisplay(value)
+		}
+		if index > 0 {
+			if value := text(m, "name", "title"); value != "" {
+				return qoderPlanDisplay(value)
+			}
+		}
+	}
+	var out string
+	walkMaps(root, func(m map[string]any) {
+		if out != "" {
+			return
+		}
+		if value := text(m, "plan_tier", "planTier"); value != "" {
+			out = qoderPlanDisplay(value)
+		}
+	})
+	return out
+}
+
+func qoderPlanDisplay(raw string) string {
+	value := strings.ToUpper(strings.TrimSpace(raw))
+	switch value {
+	case "PLAN_TIER_FREE":
+		return "Free"
+	case "PLAN_TIER_LITE":
+		return "Lite"
+	case "PLAN_TIER_PRO":
+		return "Pro"
+	case "PLAN_TIER_PRO_TRIAL":
+		return "Pro Trial"
+	case "PLAN_TIER_PRO_PLUS":
+		return "Pro+"
+	case "PLAN_TIER_ULTRA":
+		return "Ultra"
+	case "PLAN_TIER_TEAM", "ORGANIZATION_PLAN_TIER_TEAM":
+		return "Team"
+	case "PLAN_TIER_ENTERPRISE", "ORGANIZATION_PLAN_TIER_ENTERPRISE":
+		return "Enterprise"
+	case "PLAN_TIER_UNSPECIFIED":
+		return ""
+	}
+	return raw
+}
+
+func qoderWebReset(root map[string]any) string {
+	var at time.Time
+	walkMaps(root, func(m map[string]any) {
+		if !at.IsZero() {
+			return
+		}
+		if value, ok := lookup(m, "next_refresh_date", "nextRefreshDate", "next_refresh_time", "nextRefreshTime"); ok {
+			at = timeValue(value)
+		}
+	})
+	if at.IsZero() || at.Year() < 2000 || at.Year() > 2100 {
+		// 体验版 / 免费版会返回 9999 年之类的占位时间，忽略。
+		return ""
+	}
+	return at.Format("2006-01-02 15:04:05")
+}
+
+func qoderWebAccount(root map[string]any) string {
+	base := root
+	for _, key := range []string{"data", "user", "userInfo", "account"} {
+		if child := unwrapMap(root, key); child != nil {
+			base = child
+			break
+		}
+	}
+	// 网页端账号区域展示的是邮箱（昵称 / name 可能是内部随机标识），优先取邮箱。
+	return firstNonEmpty(
+		text(base, "email", "mail", "userEmail", "account"),
+		text(root, "email", "mail", "userEmail", "account"),
+		text(base, "name", "nickname", "displayName", "username"),
+		text(root, "name", "nickname", "displayName", "username"),
+	)
 }
 
 func firstNonEmpty(values ...string) string {

@@ -1227,6 +1227,10 @@
   "No quota yet",
   "尚未取得額度"
  ],
+ "当前额度为 0": [
+  "Current quota is 0",
+  "目前額度為 0"
+ ],
  "读取用量失败": [
   "Can't load usage",
   "讀取用量失敗"

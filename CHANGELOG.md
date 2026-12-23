@@ -1,5 +1,18 @@
 # 更新日志
 
+## [1.5.3]
+
+### 修复
+
+- 修复用量界面 Qoder 浏览器登录地址失效（404）的问题，改用 qoder.cn 新版登录入口并在登录后自动回到用量页。
+- 修复 Qoder 网页登录成功后无法识别登录态的问题：按站点分别整理 `qoder.cn` 与 `qoder.com.cn` 的 Cookie 并读取网页用量接口，同时补充同源请求头与 CSRF 处理。
+- 修复 Qoder 体验版 0/0 额度被误判为「用量数据格式变化」的问题，0 额度正常落库并展示。
+- 修复 Qoder 账号显示为内部标识的问题，改为优先显示邮箱；清理体验版返回的 9999 年占位重置日期。
+
+### 优化
+
+- Qoder 0 额度时按正常额度布局显示进度条、`0 / 0` 数字、百分比与更新时间，不再只显示文字提示。
+
 ## [1.5.2]
 
 ### 修复
@@ -143,6 +156,7 @@
 
 首个公开版本。
 
+[1.5.3]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.3
 [1.5.2]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.2
 [1.5.1]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.1
 [1.5.0]: https://github.com/ZhiHui6/ZhiAi-Assistant/releases/tag/v1.5.0

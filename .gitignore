@@ -4,6 +4,7 @@
 /.trae
 /.trae-html-share-packages/
 /docs/posters/
+/.temp/
 
 *.log
 *.tmp

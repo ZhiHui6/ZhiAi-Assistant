@@ -43,6 +43,7 @@ function authMessage(st) {
   if (st.authState === 'encrypted') return t('登录信息已加密，请在客户端重新登录');
   if (st.authState === 'blocked') return t('平台拒绝了当前请求');
   if (st.authState === 'missing') return t('未找到客户端登录态');
+  if (st.authState === 'ok') return t('当前额度为 0');
   return t('尚未获取额度');
 }
 
@@ -526,9 +527,10 @@ export function createUsage() {
     const used = Math.max(0, Number(snap.used) || total - remaining);
     const percent = Math.max(0, Math.min(1, Number(snap.percent) || (total > 0 ? (total - remaining) / total : 0)));
     const showUsed = progressMode === 'used';
-    const displayPercent = Math.round((showUsed ? percent : 1 - percent) * 100);
+    const displayPercent = total > 0 ? Math.round((showUsed ? percent : 1 - percent) * 100) : 0;
 
-    if (total > 0) {
+    // 登录态正常时始终按正常额度布局展示（0 额度显示 0/0 与 0% 进度条）。
+    if (total > 0 || st.authState === 'ok') {
       const bar = el('div', 'usage-bar');
       const fill = el('i');
       fill.style.width = displayPercent + '%';
@@ -554,12 +556,11 @@ export function createUsage() {
       if (snap.plan) meta.appendChild(el('span', '', snap.plan));
       if (snap.resetAt) meta.appendChild(el('span', '', t('重置 ') + dateOnly(snap.resetAt)));
       card.appendChild(meta);
-    } else if (st.authState === 'ok') {
-      card.appendChild(el('div', 'usage-empty', authMessage(st)));
     }
 
     // 只要有缓存数据但登录态失效（加密/过期/未登录），也要露出重新登录入口，避免卡死。
-    if (total === 0 || st.authState !== 'ok') {
+    // 已通过浏览器登录且额度确为 0 时不再展示登录入口，避免误以为未识别登录态。
+    if (st.authState !== 'ok' || (total === 0 && st.source !== 'browser')) {
       const actions = el('div', 'usage-actions');
       const loginBtn = el('button', 'btn sm primary', t('浏览器登录'));
       loginBtn.addEventListener('click', () =>
@@ -583,7 +584,7 @@ export function createUsage() {
     } else if (total > 0) {
       check.appendChild(el('span', 'usage-empty', dataText(snap.message) || t('暂无可领取签到')));
     }
-    if (total > 0) {
+    if (total > 0 || st.authState === 'ok') {
       check.classList.add('has-time');
       const updated = updatedLabel(snap.updatedAt);
       const updatedEl = el('span', 'usage-updated');
